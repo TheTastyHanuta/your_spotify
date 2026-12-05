@@ -31,7 +31,7 @@
     "react-dom": "^19.2.7",
     "react-infinite-scroll-component": "^7.2.1",
     "react-redux": "^9.3.0",
-    "react-router-dom": "^7.18.2",
+    "react-router-dom": "^7.18.7",
     "recharts": "^3.8.1"
   },
   "devDependencies": {

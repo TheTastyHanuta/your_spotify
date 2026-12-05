@@ -15,3 +15,6 @@ catalog:
 onlyBuiltDependencies:
   - core-js
   - unrs-resolver
+# migrate 2.1.0 pins minimatch ^9; only its CLI uses it
+overrides:
+  minimatch: ^11.0.10
