@@ -120,6 +120,7 @@ export default function TrackStats({ trackId, stats }: TrackStatsProps) {
               <ItemRow
                 key={info._id}
                 image={album.images}
+                play={stats.track}
                 title={
                   <Text size="normal">
                     {DateFormatter.toDateTime(new Date(info.played_at))}

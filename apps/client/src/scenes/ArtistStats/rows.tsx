@@ -22,6 +22,7 @@ export const artistSongRow = (
     key={track.id}
     rank={index + 1}
     image={track.album.images}
+    play={track}
     title={<InlineTrack track={track} size="normal" />}
     subtitle={<InlineAlbum album={track.album} size="normal" />}
     right={count(plays)}
@@ -47,6 +48,7 @@ export const playRow = ({ track, played_at }: TrackInfoWithFullArtistAlbum) => (
   <ItemRow
     key={played_at}
     image={track.full_album?.images ?? []}
+    play={track}
     title={<InlineTrack track={track} size="normal" />}
     subtitle={DateFormatter.listenedAt(new Date(played_at))}
   />

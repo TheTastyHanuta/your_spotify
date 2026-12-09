@@ -75,6 +75,7 @@ export const songDiscoveryRow = (
     key={item.track.id}
     rank={index + 1}
     image={item.track.full_album.images}
+    play={item.track}
     title={<InlineTrack track={item.track} size="normal" />}
     subtitle={
       <ArtistNames
@@ -124,6 +125,7 @@ export const hookYearRow = (item: HookedSong, index: number) => (
     key={`${item.track.id}-${item.start}`}
     rank={index + 1}
     image={item.track.full_album.images}
+    play={item.track}
     title={<InlineTrack track={item.track} size="normal" />}
     subtitle={
       <ArtistNames
@@ -223,6 +225,7 @@ export const songMoveRow =
       key={item.track.id}
       rank={rank}
       image={item.album.images}
+      play={item.track}
       title={<InlineTrack track={item.track} size="normal" />}
       subtitle={<ArtistNames artists={item.track_artists} />}
       right={

@@ -57,6 +57,7 @@ export const forgottenTrackRow = (item: ForgottenTrack, index: number) => (
     key={item.track.id}
     rank={index + 1}
     image={item.track.full_album.images}
+    play={item.track}
     title={<InlineTrack track={item.track} size="normal" />}
     subtitle={
       <>
@@ -137,6 +138,7 @@ export const loyalTrackRow =
       key={item.track.id}
       rank={index + 1}
       image={item.track.full_album.images}
+      play={item.track}
       title={<InlineTrack track={item.track} size="normal" />}
       subtitle={
         <>

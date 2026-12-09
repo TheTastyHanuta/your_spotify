@@ -1,7 +1,7 @@
 import { ReactNode } from "react";
 
 import { RankResponse } from "../../services/apis/api";
-import { SpotifyImage } from "../../services/types";
+import { SpotifyImage, Track } from "../../services/types";
 import ItemRow, { RowsSkeleton } from "../ItemRow";
 import Text from "../Text";
 
@@ -12,8 +12,17 @@ interface RankRowsProps {
   currentId: string;
   // The neighbours' covers and names are loaded
   loaded: boolean;
-  // A neighbour's cover and name, undefined when it wasn't found
-  item: (id: string) => { image: SpotifyImage[]; title: ReactNode } | undefined;
+  // A neighbour's cover and name, undefined when it wasn't found; play: a
+  // song, played by its cover
+  item: (
+    id: string,
+  ) =>
+    | {
+        image: SpotifyImage[];
+        title: ReactNode;
+        play?: Pick<Track, "id" | "name">;
+      }
+    | undefined;
   round?: boolean;
 }
 
@@ -43,6 +52,7 @@ export default function RankRows({
               rank={firstPosition + k}
               image={found.image}
               round={round}
+              play={found.play}
               title={
                 <div
                   className={result.id === currentId ? s.current : undefined}

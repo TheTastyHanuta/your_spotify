@@ -78,6 +78,7 @@ export default function RemovedListens() {
           <ItemRow
             key={listen._id}
             image={listen.track.full_album.images}
+            play={listen.track}
             title={<InlineTrack track={listen.track} size="normal" />}
             subtitle={
               // On phones the date gets its own line, like in the history

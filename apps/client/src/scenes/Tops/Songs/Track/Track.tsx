@@ -70,7 +70,11 @@ export default function Track(props: TrackProps) {
     {
       ...trackGrid.cover,
       node: playable && (
-        <PlayButton id={track.id} covers={album?.images ?? []} />
+        <PlayButton
+          id={track.id}
+          name={track.name}
+          covers={album?.images ?? []}
+        />
       ),
     },
     {
