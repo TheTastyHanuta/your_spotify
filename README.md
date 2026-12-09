@@ -54,7 +54,8 @@ It consists of a server that regularly asks Spotify what you played and stores i
   - [Installing locally (not recommended)](#installing-locally-not-recommended)
 - [FAQ](#faq)
 - [Contributing](#contributing)
-- [Supporting the original project](#supporting-the-original-project)
+- [Supporting this fork](#supporting-this-fork)
+  - [Supporting the original project](#supporting-the-original-project)
 - [License](#license)
 
 ## Screenshots
@@ -439,9 +440,15 @@ Any user can set their own timezone in **Settings → Statistics → Timezone**,
 
 If you found a bug in this fork or have an idea, feel free to open an [issue](https://github.com/TheTastyHanuta/your_spotify/issues/new/choose). If the problem also happens with the original project, please report it [there](https://github.com/Yooooomi/your_spotify/issues) as well. To work on the code, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Supporting the original project
+## Supporting this fork
 
-**YourSpotify** is created by [Yooooomi](https://github.com/Yooooomi), who works on it in their spare time. If you find it useful, consider supporting the original project:
+If this fork is useful to you, you can support my work on it through GitHub Sponsors:
+
+[![Sponsor](https://img.shields.io/badge/Sponsor-GitHub-ea4aaa.svg?logo=githubsponsors)](https://github.com/sponsors/TheTastyHanuta)
+
+### Supporting the original project
+
+**YourSpotify** is created by [Yooooomi](https://github.com/Yooooomi), who works on it in their spare time. You can also support the original project:
 
 [![Donate](https://img.shields.io/badge/Donate-PayPal-green.svg)](https://www.paypal.com/donate/?hosted_button_id=BLAPT49PK9A8G)
 
