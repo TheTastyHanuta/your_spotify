@@ -29,7 +29,7 @@ export default function Songs() {
         result?.map((res) => ({
           id: res.track.id,
           image: res.album.images,
-          playId: res.track.id,
+          play: res.track,
           title: <InlineTrack track={res.track} size="normal" />,
           name: res.track.name,
           subtitle: <InlineArtist artist={res.artist} size="normal" greyed />,

@@ -15,28 +15,29 @@
   color: var(--muted);
 }
 
-.play-button-holder .play-image {
-  opacity: inherit;
-}
-
-.play-button-holder .play-button {
-  display: none;
-}
-
-@media screen and (min-width: 901px) {
-  .play-button-holder .play-image {
-    opacity: inherit;
-  }
-
+/* Touch screens play from the song's menu */
+@media screen and (width <= 900px) {
   .play-button-holder .play-button {
-    display: none !important;
+    display: none;
+  }
+}
+
+/* Hidden by opacity, not display, so the keyboard can still reach it. Not
+   clickable while hidden, or a tap on a touch screen would play at once. */
+@media screen and (width > 900px) {
+  .play-button-holder .play-button {
+    opacity: 0;
+    pointer-events: none;
   }
 
-  .play-button-holder:hover .play-image {
+  .play-button-holder:hover .play-button,
+  .play-button-holder .play-button:focus-visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .play-button-holder:hover:has(.play-button) .play-image,
+  .play-button-holder:has(.play-button:focus-visible) .play-image {
     opacity: 0.4;
-  }
-
-  .play-button-holder:hover .play-button {
-    display: inherit !important;
   }
 }

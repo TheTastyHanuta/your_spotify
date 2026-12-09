@@ -74,6 +74,7 @@ export const albumSongRow =
       key={track.id}
       rank={index + 1}
       image={images}
+      play={track}
       title={<InlineTrack track={track} size="normal" />}
       subtitle={
         <Text size="normal" greyed>

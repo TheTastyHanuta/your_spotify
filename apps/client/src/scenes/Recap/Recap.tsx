@@ -559,6 +559,7 @@ export default function Recap() {
                   key={item.track.id}
                   rank={index + 1}
                   image={item.album.images}
+                  play={item.track}
                   title={
                     <InlineTrack
                       track={item.track}

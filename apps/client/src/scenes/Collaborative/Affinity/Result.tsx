@@ -9,7 +9,11 @@ import { intervalToDisplay } from "../../../services/date";
 import { useOldestListenedAtFromUsers } from "../../../services/intervals";
 import { selectAccounts } from "../../../services/redux/modules/admin/selector";
 import { selectUser } from "../../../services/redux/modules/user/selector";
-import { CollaborativeMode, SpotifyImage } from "../../../services/types";
+import {
+  CollaborativeMode,
+  SpotifyImage,
+  Track,
+} from "../../../services/types";
 import { AFFINITY_PREFIX } from "./types";
 
 import s from "./index.module.css";
@@ -50,8 +54,8 @@ export interface AffinityRow {
   shares: Record<string, number>;
   // Extra controls after the "most enjoyed by" note
   extra?: ReactNode;
-  // A song's id: the cover plays it
-  playId?: string;
+  // A song: the cover plays it
+  play?: Pick<Track, "id" | "name">;
 }
 
 interface ResultProps {
@@ -103,7 +107,7 @@ export default function Result({ kind, rows, right }: ResultProps) {
               rank={index + 1}
               image={row.image}
               round={row.round}
-              playId={row.playId}
+              play={row.play}
               title={row.title}
               subtitle={row.subtitle}
               right={

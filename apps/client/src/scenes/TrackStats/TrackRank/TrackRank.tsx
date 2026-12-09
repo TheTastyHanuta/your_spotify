@@ -29,6 +29,7 @@ export default function TrackRank({ trackId, rank }: TrackRankProps) {
           track && {
             image: albums[track.album]?.images ?? [],
             title: <InlineTrack track={track} size="normal" />,
+            play: track,
           }
         );
       }}

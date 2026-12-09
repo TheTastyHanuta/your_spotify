@@ -2,7 +2,7 @@ import { Skeleton } from "@mui/material";
 import clsx from "clsx";
 import { ReactNode } from "react";
 
-import { Artist, SpotifyImage } from "../../services/types";
+import { Artist, SpotifyImage, Track } from "../../services/types";
 import IdealImage from "../IdealImage";
 import InlineArtist from "../InlineArtist";
 import PlayButton from "../PlayButton";
@@ -51,8 +51,8 @@ export interface ItemRowProps {
   title: ReactNode;
   subtitle?: ReactNode;
   right?: ReactNode;
-  // A song's id: the cover plays it on Spotify
-  playId?: string;
+  // A song: the cover plays it on Spotify
+  play?: Pick<Track, "id" | "name">;
 }
 
 export default function ItemRow({
@@ -64,7 +64,7 @@ export default function ItemRow({
   title,
   subtitle,
   right,
-  playId,
+  play,
 }: ItemRowProps) {
   const size = big ? 64 : 40;
   return (
@@ -72,7 +72,7 @@ export default function ItemRow({
       className={clsx(s.row, {
         [s.noRank]: rank === undefined,
         // Shows the play button on hover, like the chart pages
-        "play-button-holder": playId && !big,
+        "play-button-holder": play && !big,
       })}>
       {rank !== undefined && (
         <Text size="normal" greyed className={s.rank}>
@@ -80,8 +80,8 @@ export default function ItemRow({
         </Text>
       )}
       {cover ??
-        (playId && !big ? (
-          <PlayButton id={playId} covers={image} />
+        (play && !big ? (
+          <PlayButton id={play.id} name={play.name} covers={image} />
         ) : (
           <IdealImage
             images={image}

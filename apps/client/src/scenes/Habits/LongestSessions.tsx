@@ -63,7 +63,7 @@ export const sessionRow =
                 key={play._id}
                 rank={index + 1}
                 image={full_albums[play.albumId]?.images ?? []}
-                playId={play.id}
+                play={track}
                 title={track && <InlineTrack track={track} size="normal" />}
                 subtitle={
                   artist && (

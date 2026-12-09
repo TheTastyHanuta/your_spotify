@@ -18,7 +18,7 @@ import { DateFormatter } from "../../services/date";
 import { useConditionalAPI } from "../../services/hooks/hooks";
 import { selectRawIntervalDetail } from "../../services/redux/modules/user/selector";
 import { PARTS_OF_DAY } from "../../services/traits";
-import { SpotifyImage } from "../../services/types";
+import { SpotifyImage, Track } from "../../services/types";
 import { NB_HABITS_SHOWN } from "./measure";
 
 import s from "./index.module.css";
@@ -41,6 +41,8 @@ export interface PartRow {
   to: string;
   title: ReactNode;
   subtitle: ReactNode;
+  // Songs only: the cover plays it
+  play?: Pick<Track, "id" | "name">;
 }
 
 // Both kinds as the same rows, per part of the day
@@ -72,6 +74,7 @@ export const partRows = (
       round: false,
       name: item.name,
       to: `/song/${item.id}`,
+      play: item,
       title: <InlineTrack track={item} size="normal" />,
       subtitle: <ArtistNames artists={item.full_artists} />,
     })),
@@ -90,6 +93,7 @@ export const partRow =
         key={row.id}
         image={row.image}
         round={row.round}
+        play={row.play}
         title={row.title}
         subtitle={row.subtitle}
         right={

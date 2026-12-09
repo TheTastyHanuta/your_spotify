@@ -84,6 +84,7 @@ export const newTrackRow = (item: NewTrack, index: number) => (
     key={item.track.id}
     rank={index + 1}
     image={item.track.full_album.images}
+    play={item.track}
     title={<InlineTrack track={item.track} size="normal" />}
     subtitle={<ArtistNames artists={item.track.full_artists} />}
     right={<Plays n={item.plays} />}
@@ -112,6 +113,7 @@ export const makeHookedRow =
       key={`${item.track.id}-${item.start}`}
       rank={index + 1}
       image={item.track.full_album.images}
+      play={item.track}
       title={<InlineTrack track={item.track} size="normal" />}
       subtitle={
         <ArtistNames

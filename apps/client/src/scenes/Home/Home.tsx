@@ -102,6 +102,7 @@ export default function Home() {
                 key={song.track.id}
                 rank={index + 1}
                 image={song.album.images}
+                play={song.track}
                 title={<InlineTrack track={song.track} size="normal" />}
                 subtitle={<ArtistNames artists={song.track_artists} />}
                 right={
