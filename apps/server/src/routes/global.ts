@@ -4,6 +4,7 @@ import { z } from "zod";
 import { getGlobalPreferences, updateGlobalPreferences } from "../database";
 import { getSpotifyUsage } from "../database/queries/spotifyUsage";
 import { spotifyHttpClientFactory } from "../tools/apis/queuedHttpClient.providers";
+import { wakeBackgroundWaiters } from "../tools/apis/spotifyApi";
 import { resumeBudgetWaits } from "../tools/importers/importer";
 import { logger } from "../tools/logger";
 import { admin, logged, validate } from "../tools/middleware";
@@ -29,7 +30,9 @@ router.post("/preferences", logged, admin, async (req, res) => {
 
   const newPrefs = await updateGlobalPreferences(modifications);
   if (modifications.spotifyDailyBudget !== undefined) {
-    // The ISRC lookups check again on their own within minutes
+    // Running jobs take the new pace at once. The ISRC lookups waiting for
+    // the budget check again on their own within minutes.
+    wakeBackgroundWaiters();
     resumeBudgetWaits().catch(logger.error);
   }
   res.status(200).send(newPrefs);
