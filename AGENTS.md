@@ -53,7 +53,7 @@ Production images: the server is plain Alpine with only the `node` binary (no np
 
 ## Configuration
 
-Instance config is env variables, listed in the README's "Environment variables" table. Server variables are validated in `apps/server/src/tools/env.ts`; the web container reads `API_ENDPOINT` and `FRAME_ANCESTORS` in `apps/client/scripts/run/variables.sh`. A new variable goes in one of those and in the README table. Per-user settings and admin preferences are stored in MongoDB, not in env variables. Data is stored in UTC; `TIMEZONE` only affects read-side aggregation.
+Instance config is env variables, listed in the "Environment variables" table in `docs/advanced-setup.md`. Server variables are validated in `apps/server/src/tools/env.ts`; the web container reads `API_ENDPOINT` and `FRAME_ANCESTORS` in `apps/client/scripts/run/variables.sh`. A new variable goes in one of those and in that table. Per-user settings and admin preferences are stored in MongoDB, not in env variables. Data is stored in UTC; `TIMEZONE` only affects read-side aggregation.
 
 ## Docs
 

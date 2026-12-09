@@ -15,7 +15,7 @@ From the repository root, install the workspace dependencies once:
 pnpm install --frozen-lockfile
 ```
 
-Follow the [main README](README.md#installation) to choose your endpoints and configure the Spotify application. If testing an unmerged feature, check out its branch before installing and building.
+Follow the [main README](../README.md#installation) to choose your endpoints and configure the Spotify application. If testing an unmerged feature, check out its branch before installing and building.
 
 ## Hosting backend
 
@@ -37,7 +37,7 @@ SPOTIFY_SECRET=your_spotify_client_secret
 NODE_ENV=production
 ```
 
-See the [environment variable table](README.md#environment-variables) for the remaining options, including `PORT` (default `8080`). Set `MONGO_ENDPOINT` explicitly: the server's default uses the Docker hostname `mongo`.
+See the [environment variable table](advanced-setup.md#environment-variables) for the remaining options, including `PORT` (default `8080`). Set `MONGO_ENDPOINT` explicitly: the server's default uses the Docker hostname `mongo`.
 
 Back up an existing database before running migrations. From `apps/server`, run migrations and then start the server with the same environment:
 
@@ -62,7 +62,7 @@ In `build/variables.js`, replace `__API_ENDPOINT__` with your backend's URL. In 
 
 Serve the entire `apps/client/build` directory, including its font files. The redesign bundles fonts locally, so no external font service or `data:` font permission is needed.
 
-Configure your web server to serve `index.html` for application routes such as `/history` and `/habits`, while serving existing assets normally. The client handles unknown application routes with a **Page not found** page. An `.htaccess` file is included for Apache. For Nginx, copy the `map` and `server` blocks from [apps/client/scripts/run/nginx.conf](apps/client/scripts/run/nginx.conf), which the Docker image uses, and change `root` to your `build` directory.
+Configure your web server to serve `index.html` for application routes such as `/history` and `/habits`, while serving existing assets normally. The client handles unknown application routes with a **Page not found** page. An `.htaccess` file is included for Apache. For Nginx, copy the `map` and `server` blocks from [apps/client/scripts/run/nginx.conf](../apps/client/scripts/run/nginx.conf), which the Docker image uses, and change `root` to your `build` directory.
 
 ### Using systemd user unit
 
