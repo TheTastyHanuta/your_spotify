@@ -1,6 +1,9 @@
 import { describe, expect, test } from "vitest";
 
+import { DAY_MS } from "../date";
 import {
+  backgroundPaceMs,
+  backgroundShare,
   budgetUsage,
   endpointOf,
   HOUR_MS,
@@ -188,4 +191,30 @@ test("requests before a limit: the 24 hours before and the current hour by sourc
   expect(r.sinceBan).toBe(13);
   expect(requestsBefore(hours, now, null).sinceBan).toBe(null);
   expect(requestsBefore([], now, null).requests24h.isrc).toBe(undefined);
+});
+
+describe("background pace", () => {
+  const usage = (budget: number, used: number, background: number) => ({
+    budget,
+    used,
+    background,
+  });
+
+  test("background jobs spread 90% of the budget, less the other requests, over a day", () => {
+    // 4,050 - 300 = 3,750 a day
+    expect(backgroundShare(usage(4500, 1000, 700))).toBe(3750);
+    expect(backgroundPaceMs(usage(4500, 1000, 700))).toBeCloseTo(23_040);
+    // Nothing counted yet
+    expect(backgroundPaceMs(usage(4500, 0, 0))).toBeCloseTo(21_333.33, 1);
+  });
+
+  test("foreground at or over 90% of the budget leaves background jobs nothing", () => {
+    expect(backgroundPaceMs(usage(500, 449, 0))).toBe(DAY_MS);
+    expect(backgroundPaceMs(usage(500, 450, 0))).toBe(null);
+    expect(backgroundShare(usage(500, 480, 0))).toBe(-30);
+  });
+
+  test("counts that disagree never make foreground negative", () => {
+    expect(backgroundShare(usage(1000, 10, 20))).toBe(900);
+  });
 });

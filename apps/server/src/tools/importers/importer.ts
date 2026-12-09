@@ -14,11 +14,13 @@ import { getBudgetUsage } from "../../database/queries/spotifyUsage";
 import { User } from "../../database/schemas/user";
 import { RateLimitedError, requestSource } from "../apis/queueHttpClient";
 import {
+  backgroundJob,
   BudgetExceededError,
   RESUME_MARGIN_MS,
   nextSlowdownMs,
   requestSlowdown,
   slowdownMsOf,
+  wakeBackgroundWaiters,
 } from "../apis/spotifyApi";
 import { logger } from "../logger";
 import { Metrics } from "../metrics";
@@ -143,6 +145,8 @@ export async function pauseImport(stateId: string) {
   cancelResume(stateId);
   if (state.status === "progress") {
     pauseRequests.add(stateId);
+    // Ends its wait for a turn, so it can be resumed right away
+    wakeBackgroundWaiters();
   }
   return true;
 }
@@ -276,7 +280,9 @@ async function startImport<T extends ImporterStateType>(
     const slowdownMs = slowdownMsOf(existingState);
     await importRun.run(stateId, () =>
       requestSource.run("import", () =>
-        requestSlowdown.run(slowdownMs, () => instance.run(stateId)),
+        requestSlowdown.run(backgroundJob(slowdownMs), () =>
+          instance.run(stateId),
+        ),
       ),
     );
     await instance.cleanup(requiredInitData);

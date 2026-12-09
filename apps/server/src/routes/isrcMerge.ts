@@ -11,11 +11,12 @@ import {
   updateIsrcMergeJob,
 } from "../database/queries/isrcMerge";
 import { getBudgetUsage } from "../database/queries/spotifyUsage";
-import { slowdownMsOf } from "../tools/apis/spotifyApi";
+import { banFactorOf, slowdownMsOf } from "../tools/apis/spotifyApi";
 import { DAY_MS } from "../tools/date";
 import { isAnyImportRunning } from "../tools/importers/importer";
 import { logger } from "../tools/logger";
 import { admin, logged } from "../tools/middleware";
+import { backgroundShare } from "../tools/spotifyUsage/summary";
 import { LoggedRequest } from "../tools/types";
 
 // Merging tracks by ISRC changes the stats of every user, so admins only
@@ -28,14 +29,15 @@ router.get("/", logged, admin, async (_req, res) => {
     buildMergePlan(),
     getBudgetUsage(),
   ]);
-  // What the budget leaves after polling and the pages, or what the slowdown
-  // allows if that is less, for an estimate of when the lookups finish
+  // The share of the budget background jobs spread over the day, fewer after
+  // bans slowed the lookups down, for an estimate of when they finish
+  const slowdownMs = slowdownMsOf(job ?? {});
   const perDay = Math.max(
     0,
     Math.round(
       Math.min(
-        usage.budget - (usage.used - usage.background),
-        DAY_MS / slowdownMsOf(job ?? {}),
+        backgroundShare(usage) / banFactorOf(slowdownMs),
+        slowdownMs > 0 ? DAY_MS / slowdownMs : Infinity,
       ),
     ),
   );

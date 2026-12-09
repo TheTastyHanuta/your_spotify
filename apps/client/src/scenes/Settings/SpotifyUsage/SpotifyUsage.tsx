@@ -217,6 +217,10 @@ function Budget({ usage }: { usage: SpotifyUsageResponse["budget"] }) {
   const [value, setValue] = useState(String(usage.budget));
   const [saving, setSaving] = useState(false);
   const parsed = Number(value);
+  // Also none while polling and the pages use the 90% of the budget that
+  // background jobs spread over the day (backgroundShare on the server)
+  const noRoom =
+    usage.used >= saved || 0.9 * saved <= usage.used - usage.background;
   // The server's minimum, below it an import has too little room to store
   // anything between waits
   const valid = value !== "" && Number.isInteger(parsed) && parsed >= 500;
@@ -244,7 +248,7 @@ function Budget({ usage }: { usage: SpotifyUsageResponse["budget"] }) {
           <>
             {num(usage.used)} of {num(saved)} requests used, this hour and the
             24 before
-            {usage.used >= saved && ", imports and lookups are waiting"}
+            {noRoom && ", no room left for imports and duplicate lookups"}
           </>
         }
         right={
@@ -267,12 +271,14 @@ function Budget({ usage }: { usage: SpotifyUsageResponse["budget"] }) {
         }
       />
       <Text element="p" size="normal" greyed className={s.note}>
-        Imports and duplicate lookups wait once the requests of the last 24
-        hours reach this, and continue on their own as older requests drop out.
-        Polling and pages are never held back, but count towards it. Spotify
-        bans the app until the next day once its daily limit is used up, and
-        does not publish that limit. The default is 4,500, at least 500; raise
-        it at your own risk.
+        Imports and duplicate lookups spread their requests over the day, so
+        that together with polling and pages about 90% of this is used. They
+        wait while polling and pages alone use that 90%, and once all requests
+        of the last 24 hours reach the budget. Polling and pages are never held
+        back, but the more they send, the slower imports go. Spotify bans the
+        app until the next day once its daily limit is used up, and does not
+        publish that limit. The default is 4,500, at least 500; raise it at your
+        own risk.
       </Text>
     </Section>
   );

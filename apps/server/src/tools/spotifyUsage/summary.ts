@@ -1,5 +1,5 @@
 import type { RequestOutcome } from "../apis/queueHttpClient";
-import { dayIn, dayNumber, dayOfNumber } from "../date";
+import { DAY_MS, dayIn, dayNumber, dayOfNumber } from "../date";
 
 // What made a Spotify request
 export const USAGE_SOURCES = [
@@ -182,6 +182,25 @@ export const BACKGROUND_SOURCES: UsageSource[] = ["import", "isrc"];
 // a wait, so a few free requests would be spent without progress.
 export const BUDGET_RESUME_ROOM = 250;
 export const MIN_DAILY_BUDGET = 2 * BUDGET_RESUME_ROOM;
+
+// Background jobs spread this part of the budget over the day, less what
+// polling and the pages use, so all requests together stay under the budget
+// without a burst. The window counts up to 25 hours, so they reach 0.9375 at
+// most.
+// Repeated in the client's SpotifyUsage.tsx
+const PACE_TARGET = 0.9;
+
+type BudgetCounts = { budget: number; used: number; background: number };
+
+// Background requests a day, negative once the other requests use it up
+export const backgroundShare = ({ budget, used, background }: BudgetCounts) =>
+  PACE_TARGET * budget - Math.max(0, used - background);
+
+// Milliseconds between two background requests, null while there is no share
+export const backgroundPaceMs = (usage: BudgetCounts) => {
+  const share = backgroundShare(usage);
+  return share > 0 ? DAY_MS / share : null;
+};
 
 // The requests of the hours starting in the last 24 hours and the current
 // one. Whenever Spotify's day resets, it counts no more than these. until is

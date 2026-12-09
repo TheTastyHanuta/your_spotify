@@ -97,7 +97,7 @@ function lookupStatus({
   return (
     <>
       {num(progress.checked)} of {num(total)} songs checked
-      {estimate}
+      {estimate ?? ", no room left in the daily request budget"}
     </>
   );
 }
@@ -268,12 +268,13 @@ export default function MergeDuplicates() {
         Spotify gives a song a separate id on every release it appears on, like
         the album, a single or a compilation, so the stats can count one song
         several times. The server asks Spotify for each older song&apos;s ISRC,
-        the code of the recording itself, one song every few seconds in the
-        background. An import of Spotify account data also looks up the songs
-        that aren&apos;t stored yet, so some songs can show up as found before
-        the lookup was started. Merging then joins the versions of a recording
-        into the one with the most listens, for every user on this server. Album
-        stats keep the album each listen was played from.
+        the code of the recording itself, in the background, spread over the day
+        within the daily request budget. An import of Spotify account data also
+        looks up the songs that aren&apos;t stored yet, so some songs can show
+        up as found before the lookup was started. Merging then joins the
+        versions of a recording into the one with the most listens, for every
+        user on this server. Album stats keep the album each listen was played
+        from.
       </Text>
 
       <SettingLine

@@ -7,6 +7,7 @@ import {
 } from "../../database/queries/isrcMerge";
 import { RateLimitedError, requestSource } from "../apis/queueHttpClient";
 import {
+  backgroundJob,
   BudgetExceededError,
   RESUME_MARGIN_MS,
   SpotifyAPI,
@@ -21,6 +22,9 @@ import { logger } from "../logger";
 import { wait } from "../misc";
 
 const BATCH_SIZE = 50;
+// Kept across batches, so the first lookup of a batch also waits for the
+// pace after the last one of the batch before
+const lookups = backgroundJob(0);
 const WAIT_MS = 60 * 1000;
 const IDLE_MS = 10 * 60 * 1000;
 
@@ -48,8 +52,9 @@ async function lookUpBatch() {
   const spotifyApi = new SpotifyAPI(user._id.toString());
   try {
     let done = 0;
+    lookups.slowdownMs = slowdownMsOf(job);
     await requestSource.run("isrc", () =>
-      requestSlowdown.run(slowdownMsOf(job), async () => {
+      requestSlowdown.run(lookups, async () => {
         for (const id of ids) {
           // Gives way to an import started meanwhile, stops at once when
           // paused, and leaves a resume by another admin to the next batch
