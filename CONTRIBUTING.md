@@ -27,7 +27,7 @@ services:
 
 `./dev.sh` then starts MongoDB, the server on port 8080 and the client on <http://127.0.0.1:3000>. Log in with Spotify there; the first account becomes the administrator (see [First start](README.md#4-first-start)). New listens appear after a few minutes of playing music; to get more data to work with, [import your past history](README.md#importing-past-history).
 
-To run without Docker, follow [LOCAL_INSTALL.md](LOCAL_INSTALL.md).
+To run without Docker, follow [docs/local-install.md](docs/local-install.md).
 
 ## Checks
 
