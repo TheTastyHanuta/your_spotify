@@ -1,5 +1,6 @@
 import { ExpandMore } from "@mui/icons-material";
-import { Button } from "@mui/material";
+import { Button, Checkbox } from "@mui/material";
+import clsx from "clsx";
 import { ReactNode, useCallback, useEffect, useState } from "react";
 
 import Dialog from "../../../components/Dialog";
@@ -13,6 +14,12 @@ import { DateFormatter } from "../../../services/date";
 import { alertMessage } from "../../../services/redux/modules/message/reducer";
 import { useAppDispatch } from "../../../services/redux/tools";
 import SettingLine from "../SettingLine";
+import {
+  hasArtistMismatch,
+  isGroupIncluded,
+  MergeGroup,
+  summarizeSelectedMerge,
+} from "./selection";
 
 import s from "./index.module.css";
 
@@ -103,48 +110,113 @@ function lookupStatus({
 }
 
 function GroupRow({
-  group: { primary, secondaries },
+  group,
+  included,
+  onToggle,
 }: {
-  group: IsrcMergeState["plan"]["groups"][number];
+  group: MergeGroup;
+  included: boolean;
+  onToggle: (group: MergeGroup) => void;
 }) {
+  const { isrc, primary, secondaries } = group;
   const moved = secondaries.reduce((sum, track) => sum + track.plays, 0);
+  const mismatch = hasArtistMismatch(group);
+
   return (
-    <details className={s.group}>
-      <summary className={s.head}>
-        <ItemRow
-          image={primary.albumImages}
-          title={
-            <Text element="div" size="normal" className={s.line}>
-              {primary.name}
-            </Text>
-          }
-          subtitle={`${primary.artist} · stays on ${primary.album}`}
-          right={
-            <span className={s.moved}>
-              {num(moved)}
-              <ExpandMore className={s.chevron} fontSize="small" />
-            </span>
-          }
-        />
-      </summary>
-      <div className={s.body}>
-        {[primary, ...secondaries].map((track) => (
+    <div className={s.groupRow}>
+      <Checkbox
+        size="small"
+        className={s.checkbox}
+        checked={included}
+        onChange={() => onToggle(group)}
+        slotProps={{
+          input: { "aria-label": `Include ${primary.name} in merge` },
+        }}
+      />
+      <details className={s.group}>
+        <summary className={s.head}>
           <ItemRow
-            key={track.id}
-            image={track.albumImages}
+            image={primary.albumImages}
             title={
-              <Text element="div" size="normal" className={s.line}>
-                {track.album || track.name}
-              </Text>
+              <div className={s.titleRow}>
+                <Text
+                  element="span"
+                  size="normal"
+                  className={clsx(s.line, !included && s.skippedText)}>
+                  {primary.name}
+                </Text>
+                {mismatch && (
+                  <span className={s.mismatchBadge}>
+                    Different artist — check ISRC
+                  </span>
+                )}
+              </div>
             }
             subtitle={
-              track === primary ? "Stays" : `Merged into ${primary.album}`
+              <Text
+                size="normal"
+                greyed
+                className={clsx(s.line, !included && s.skippedText)}>
+                {primary.artist} · ISRC <span className="num">{isrc}</span>
+              </Text>
             }
-            right={<>{num(track.plays)} listens</>}
+            right={
+              <span className={s.moved}>
+                {!included && <span className={s.skippedTag}>Skipped</span>}
+                <span className={clsx(!included && s.skippedText)}>
+                  {num(moved)}
+                </span>
+                <ExpandMore className={s.chevron} fontSize="small" />
+              </span>
+            }
           />
-        ))}
-      </div>
-    </details>
+        </summary>
+        <div className={s.body}>
+          {[primary, ...secondaries].map((track) => {
+            const differentArtist = track.artist !== primary.artist;
+            return (
+              <ItemRow
+                key={track.id}
+                image={track.albumImages}
+                title={
+                  <Text element="div" size="normal" className={s.line}>
+                    {track.name}
+                  </Text>
+                }
+                subtitle={
+                  <Text size="normal" greyed className={s.line}>
+                    {[
+                      track === primary
+                        ? "Kept"
+                        : included
+                          ? "Merged"
+                          : "Skipped",
+                      track.album && `on ${track.album}`,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                    {differentArtist && (
+                      <>
+                        {" · "}
+                        <span className={s.mismatchNote}>
+                          {track.artist} (different artist)
+                        </span>
+                      </>
+                    )}
+                  </Text>
+                }
+                right={
+                  <>
+                    {num(track.plays)}{" "}
+                    {track.plays === 1 ? "listen" : "listens"}
+                  </>
+                }
+              />
+            );
+          })}
+        </div>
+      </details>
+    </div>
   );
 }
 
@@ -157,6 +229,9 @@ export default function MergeDuplicates() {
   const [showAll, setShowAll] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [sending, setSending] = useState(false);
+  // Only manual choices are stored; everything else follows !hasArtistMismatch
+  // live across 30s refreshes so newly discovered mismatches are auto-skipped.
+  const [overrides, setOverrides] = useState<Record<string, boolean>>({});
 
   const load = useCallback(async () => {
     try {
@@ -165,6 +240,13 @@ export default function MergeDuplicates() {
     } catch (e) {
       console.error(e);
     }
+  }, []);
+
+  const toggleGroup = useCallback((group: MergeGroup) => {
+    setOverrides((prev) => ({
+      ...prev,
+      [group.isrc]: !isGroupIncluded(group, prev),
+    }));
   }, []);
 
   // A merge runs on its own, also after the lookup stopped
@@ -206,9 +288,16 @@ export default function MergeDuplicates() {
   };
 
   const apply = async () => {
+    if (!state) {
+      return;
+    }
+    const { approvedGroups } = summarizeSelectedMerge(
+      state.plan.groups,
+      overrides,
+    );
     setSending(true);
     try {
-      await api.applyIsrcMerge();
+      await api.applyIsrcMerge(approvedGroups);
       setConfirming(false);
     } catch (e: any) {
       console.error(e);
@@ -228,7 +317,7 @@ export default function MergeDuplicates() {
 
   if (!state) {
     return (
-      <Section title="Merge duplicate songs" className={s.root}>
+      <Section title="Merge duplicate songs">
         <Loader />
       </Section>
     );
@@ -247,6 +336,8 @@ export default function MergeDuplicates() {
     startLabel = "Restart";
   }
   const hasWork = plan.groups.length > 0 || plan.isrcsToStore > 0;
+  const selection = summarizeSelectedMerge(plan.groups, overrides);
+  const canApply = selection.groupCount > 0 || plan.isrcsToStore > 0;
   const groups = showAll ? plan.groups : plan.groups.slice(0, SHOWN);
 
   let applyLine: ReactNode = null;
@@ -263,7 +354,7 @@ export default function MergeDuplicates() {
   }
 
   return (
-    <Section title="Merge duplicate songs" className={s.root}>
+    <Section title="Merge duplicate songs">
       <Text element="p" size="normal" className={s.intro}>
         Spotify gives a song a separate id on every release it appears on, like
         the album, a single or a compilation, so the stats can count one song
@@ -317,31 +408,49 @@ export default function MergeDuplicates() {
       {hasWork && (
         <>
           <SettingLine
-            left="Songs with several versions"
-            right={num(plan.groups.length)}
+            left="Songs to merge"
+            right={
+              selection.skippedCount > 0 ? (
+                <>
+                  {num(selection.groupCount)} ({num(selection.skippedCount)}{" "}
+                  skipped)
+                </>
+              ) : (
+                num(selection.groupCount)
+              )
+            }
           />
-          <SettingLine left="Versions merged" right={num(plan.tracksToMerge)} />
+          <SettingLine
+            left="Versions merged"
+            right={num(selection.tracksToMerge)}
+          />
           <SettingLine
             left="Listens moved"
-            right={num(plan.listensToRepoint)}
+            right={num(selection.listensToRepoint)}
           />
           <SettingLine
             left={applyLine ?? "Apply the preview"}
             right={
               <Button
+                variant="contained"
                 onClick={() => setConfirming(true)}
-                disabled={job?.applying || sending}>
+                disabled={job?.applying || sending || !canApply}>
                 Merge
               </Button>
             }
           />
           <div className={s.header}>
-            <span>Song and the version that stays</span>
+            <span>Song</span>
             <span>Listens that move</span>
           </div>
           <div>
             {groups.map((group) => (
-              <GroupRow key={group.isrc} group={group} />
+              <GroupRow
+                key={group.isrc}
+                group={group}
+                included={isGroupIncluded(group, overrides)}
+                onToggle={toggleGroup}
+              />
             ))}
           </div>
           {!showAll && plan.groups.length > SHOWN && (
@@ -355,26 +464,46 @@ export default function MergeDuplicates() {
 
       <Dialog
         title={
-          plan.groups.length > 0
-            ? `Merge ${plan.groups.length.toLocaleString()} songs?`
+          selection.groupCount > 0
+            ? `Merge ${selection.groupCount.toLocaleString()} ${selection.groupCount === 1 ? "song" : "songs"}?`
             : "Store the ISRCs?"
         }
         open={confirming}
-        onClose={() => setConfirming(false)}>
+        onClose={() => !sending && setConfirming(false)}>
         <Text element="p" size="normal" className={s.dialogText}>
-          {plan.groups.length > 0 && (
+          {selection.groupCount > 0 && (
             <>
-              {num(plan.tracksToMerge)} versions are merged into the version
-              with the most listens, and their {num(plan.listensToRepoint)}{" "}
-              listens move with them.{" "}
+              {num(selection.tracksToMerge)}{" "}
+              {selection.tracksToMerge === 1 ? "version is" : "versions are"}{" "}
+              merged into the version with the most listens, and{" "}
+              {num(selection.listensToRepoint)}{" "}
+              {selection.listensToRepoint === 1
+                ? "listen moves"
+                : "listens move"}{" "}
+              with them.{" "}
             </>
           )}
-          The ISRCs found for {num(plan.isrcsToStore)} other songs are stored,
-          so new listens of their other versions count for them. This changes
-          the stats of every user on this server and can only be undone from a
-          database backup.
+          {selection.skippedCount > 0 && (
+            <>
+              {num(selection.skippedCount)} skipped{" "}
+              {selection.skippedCount === 1 ? "group" : "groups"} will not be
+              merged.{" "}
+            </>
+          )}
+          {plan.isrcsToStore > 0 && (
+            <>
+              The ISRCs found for {num(plan.isrcsToStore)} other{" "}
+              {plan.isrcsToStore === 1 ? "song are" : "songs are"} stored, so
+              new listens of their other versions count for them.{" "}
+            </>
+          )}
+          This changes the stats of every user on this server and can only be
+          undone from a database backup.
         </Text>
         <div className={s.dialogButton}>
+          <Button onClick={() => setConfirming(false)} disabled={sending}>
+            Cancel
+          </Button>
           <LoadingButton
             loading={sending}
             onClick={() => void apply()}

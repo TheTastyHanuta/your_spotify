@@ -1,6 +1,12 @@
 import { Types, UpdateQuery } from "mongoose";
 
-import { MergeGroup, PlanTrack, planMerge } from "../../tools/isrcMerge/plan";
+import {
+  ApprovedMergeGroup,
+  filterMergeGroups,
+  MergeGroup,
+  PlanTrack,
+  planMerge,
+} from "../../tools/isrcMerge/plan";
 import { chunk } from "../../tools/misc";
 import {
   AlbumModel,
@@ -350,9 +356,13 @@ const mergeGroup = async ({ isrc, primaryId, secondaryIds }: MergeGroup) => {
 };
 
 // Plans again from the current data, so tracks and listens added since the
-// preview are included
-export const applyMergePlan = async () => {
-  const { groups, toStore } = await computePlan();
+// preview are included; when approved groups are given, only groups whose ISRC
+// and exact track ids match are merged so unseen versions are never merged.
+export const applyMergePlan = async (
+  approved?: Iterable<ApprovedMergeGroup>,
+) => {
+  const { groups: plannedGroups, toStore } = await computePlan();
+  const groups = filterMergeGroups(plannedGroups, approved);
   if (toStore.length > 0) {
     await TrackModel.bulkWrite(
       toStore.map(({ trackId, isrc }) => ({

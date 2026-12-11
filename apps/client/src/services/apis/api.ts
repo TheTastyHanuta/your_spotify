@@ -482,7 +482,8 @@ export const api = {
   spotifyUsage: () => get<SpotifyUsageResponse>("/global/spotify-usage"),
   startIsrcMerge: () => post("/isrc-merge/start"),
   pauseIsrcMerge: () => post("/isrc-merge/pause"),
-  applyIsrcMerge: () => post("/isrc-merge/apply"),
+  applyIsrcMerge: (groups?: { isrc: string; trackIds: string[] }[]) =>
+    post("/isrc-merge/apply", groups !== undefined ? { groups } : {}),
   setGlobalPreferences: (preferences: Partial<GlobalPreferences>) =>
     post<GlobalPreferences>("/global/preferences", preferences),
   play: (id: string) => axios.post("/spotify/play", { id }),
@@ -512,11 +513,17 @@ export const api = {
       number,
       offset,
     }),
+  getRemovedListensCount: () =>
+    get<{ count: number }>("/spotify/removed-listens/count"),
   // Every stat can change, so no cached answer is shown again
   removeListens: (ids: string[]) =>
     post("/spotify/listens/remove", { ids }).finally(() => cache.clear()),
   restoreListens: (ids: string[]) =>
     post("/spotify/listens/restore", { ids }).finally(() => cache.clear()),
+  restoreAllListens: () =>
+    post<{ restored: number }>("/spotify/listens/restore-all").finally(() =>
+      cache.clear(),
+    ),
   mostListened: (start: Date, end: Date, timeSplit: Timesplit) =>
     get<{ tracks: TrackWithAlbum[]; counts: number[] }[]>(
       "/spotify/most_listened",

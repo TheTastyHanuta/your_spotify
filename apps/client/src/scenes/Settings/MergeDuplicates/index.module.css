@@ -1,8 +1,3 @@
-/* A long list, so it takes the whole width under the other admin panels */
-.root {
-  grid-column: 1 / -1;
-}
-
 .intro {
   max-width: 70ch;
   margin: 0 0 12px;
@@ -41,8 +36,19 @@
   font-weight: 500;
 }
 
-.group + .group {
+.groupRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.groupRow + .groupRow {
   border-top: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+}
+
+.group {
+  flex: 1;
+  min-width: 0;
 }
 
 /* The whole row opens the versions */
@@ -53,6 +59,39 @@
 
 .head::-webkit-details-marker {
   display: none;
+}
+
+.checkbox {
+  margin-top: 10px !important;
+  padding: 4px !important;
+  flex: none;
+}
+
+.titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.skippedText {
+  opacity: 0.55;
+}
+
+.mismatchBadge {
+  color: var(--notice-text);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.mismatchNote {
+  color: var(--notice-text);
+}
+
+.skippedTag {
+  color: var(--muted);
+  font-size: 12px;
 }
 
 .head:hover .line {
@@ -69,6 +108,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  max-width: 100%;
 }
 
 .moved {
@@ -102,8 +142,10 @@
 }
 
 .dialogButton {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
   margin-top: 16px;
-  text-align: right;
 }
 
 @media screen and (max-width: 900px) {

@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { z } from "zod";
 
 import {
   applyMergePlan,
@@ -15,7 +16,7 @@ import { banFactorOf, slowdownMsOf } from "../tools/apis/spotifyApi";
 import { DAY_MS } from "../tools/date";
 import { isAnyImportRunning } from "../tools/importers/importer";
 import { logger } from "../tools/logger";
-import { admin, logged } from "../tools/middleware";
+import { admin, logged, validate } from "../tools/middleware";
 import { backgroundShare } from "../tools/spotifyUsage/summary";
 import { LoggedRequest } from "../tools/types";
 
@@ -71,10 +72,23 @@ router.post("/pause", logged, admin, async (_req, res) => {
   res.status(204).end();
 });
 
+const applySchema = z.object({
+  groups: z
+    .array(
+      z.object({
+        isrc: z.string().min(1).max(32),
+        trackIds: z.array(z.string().min(1).max(64)).min(2).max(200),
+      }),
+    )
+    .max(20000)
+    .optional(),
+});
+
 // Can take minutes on a large history, so it answers at once and the client
 // follows the applying flag
 router.post("/apply", logged, admin, async (req, res) => {
   const { user } = req as LoggedRequest;
+  const { groups } = validate(req.body ?? {}, applySchema);
   const job = await claimIsrcMergeApply(user._id);
   if (!job) {
     res.status(409).end();
@@ -82,7 +96,7 @@ router.post("/apply", logged, admin, async (req, res) => {
   }
   res.status(202).end();
   try {
-    const result = await applyMergePlan();
+    const result = await applyMergePlan(groups);
     await updateIsrcMergeJob({
       $set: { applying: false, lastApply: { at: new Date(), ...result } },
     });
