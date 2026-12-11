@@ -1,6 +1,38 @@
-.intro {
-  max-width: 70ch;
-  margin: 0 0 12px;
+/* Under the lookup status, so admins know the background job is on */
+.statusNote {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* Explanation beside the status lines, stacked on narrow screens */
+.top {
+  display: grid;
+  grid-template-columns: minmax(0, 46ch) minmax(0, 1fr);
+  gap: 12px 48px;
+  align-items: start;
+}
+
+/* Status right of the explanation on wide screens, above it on phones */
+.lines {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.about {
+  grid-column: 1;
+  grid-row: 1;
+  /* Level with the first status line's text, centred in its 40px row */
+  padding-top: 10px;
+}
+
+.about p {
+  margin: 0;
+}
+
+.about p + p {
+  margin-top: 8px;
 }
 
 .status {
@@ -11,16 +43,29 @@
   gap: 4px 12px;
 }
 
+.review {
+  margin-top: 22px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+/* Heading, what the merge does, and the button on one line */
+.reviewHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+}
+
 /* A heading inside the section, the size of section titles */
 .title {
-  margin: 22px 0 4px;
+  margin: 0;
   font-size: 15px;
   font-weight: 600;
 }
 
-.none {
-  margin: 0;
-  color: var(--muted);
+.apply {
+  margin-left: auto !important;
 }
 
 /* Like the header row of the chart tables */
@@ -149,6 +194,16 @@
 }
 
 @media screen and (max-width: 900px) {
+  .top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lines,
+  .about {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
   .body {
     padding-left: 0;
   }
@@ -158,4 +213,14 @@
   .chevron {
     transition: none;
   }
+}
+
+/* Read by screen readers only */
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

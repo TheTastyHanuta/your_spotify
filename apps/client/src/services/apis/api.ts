@@ -328,7 +328,14 @@ export interface IsrcMergeState {
     applying: boolean;
     lastApply?: { at: string; tracksMerged: number; listensRepointed: number };
   } | null;
-  progress: { checked: number; found: number; none: number; remaining: number };
+  progress: {
+    checked: number;
+    found: number;
+    none: number;
+    remaining: number;
+    songs: number;
+    songsWithIsrc: number;
+  };
   // Songs the daily request budget lets the lookups check in a day
   perDay: number;
   plan: {
