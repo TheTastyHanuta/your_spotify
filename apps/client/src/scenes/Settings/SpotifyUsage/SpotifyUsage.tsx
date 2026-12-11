@@ -246,9 +246,8 @@ function Budget({ usage }: { usage: SpotifyUsageResponse["budget"] }) {
       <SettingLine
         left={
           <>
-            {num(usage.used)} of {num(saved)} requests used, this hour and the
-            24 before
-            {noRoom && ", no room left for imports and duplicate lookups"}
+            {num(usage.used)} of {num(saved)} requests used in the last 24 hours
+            {noRoom && ", none left for imports and duplicate lookups"}
           </>
         }
         right={
@@ -274,11 +273,12 @@ function Budget({ usage }: { usage: SpotifyUsageResponse["budget"] }) {
         Imports and duplicate lookups spread their requests over the day, so
         that together with polling and pages about 90% of this is used. They
         wait while polling and pages alone use that 90%, and once all requests
-        of the last 24 hours reach the budget. Polling and pages are never held
-        back, but the more they send, the slower imports go. Spotify bans the
-        app until the next day once its daily limit is used up, and does not
-        publish that limit. The default is 4,500, at least 500; raise it at your
-        own risk.
+        of the last 24 hours reach the budget. Requests are counted in whole
+        hours, so the last 24 hours start at the full hour 24 hours ago. Polling
+        and pages are never held back, but the more they send, the slower
+        imports go. Spotify bans the app until the next day once its daily limit
+        is used up, and does not publish that limit. The default is 4,500, at
+        least 500; raise it at your own risk.
       </Text>
     </Section>
   );
@@ -548,7 +548,11 @@ export default function SpotifyUsage() {
               </BarChart>
             </ResponsiveContainer>
           </div>
-          <Text element="p" size="normal" greyed className={s.note}>
+          <Text
+            element="p"
+            size="normal"
+            greyed
+            className={clsx(s.note, s.wide)}>
             {busiest && (
               <>
                 Busiest {busiestName}: {busiest.label}, {num(busiest.y)}{" "}

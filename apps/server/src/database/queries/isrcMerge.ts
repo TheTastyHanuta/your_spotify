@@ -72,15 +72,32 @@ export const getLookupProgress = async () => {
     ...toLookUpPipeline(),
     { $count: "count" },
   ]);
-  const [found, none] = await Promise.all([
+  const [found, none, [tracks]] = await Promise.all([
     IsrcLookupModel.countDocuments({ isrc: { $ne: null } }),
     IsrcLookupModel.countDocuments({ isrc: null }),
+    // One pass, so both counts see the same tracks; null, "" and missing
+    // count as without, like withoutIsrc
+    TrackModel.aggregate<{ songs: number; songsWithIsrc: number }>([
+      { $match: { mergedInto: { $exists: false } } },
+      {
+        $group: {
+          _id: null,
+          songs: { $sum: 1 },
+          songsWithIsrc: {
+            $sum: { $cond: [{ $eq: [{ $ifNull: ["$isrc", ""] }, ""] }, 0, 1] },
+          },
+        },
+      },
+    ]),
   ]);
   return {
     checked: found + none,
     found,
     none,
     remaining: remaining?.count ?? 0,
+    // Stored songs (merged versions left out), for context
+    songs: tracks?.songs ?? 0,
+    songsWithIsrc: tracks?.songsWithIsrc ?? 0,
   };
 };
 

@@ -40,6 +40,11 @@
   font-size: 13px;
 }
 
+/* A caption under a full-width chart, as wide as the chart */
+.wide {
+  max-width: none;
+}
+
 .count {
   min-width: 6ch;
   text-align: right;

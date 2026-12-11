@@ -97,8 +97,14 @@ router.post("/apply", logged, admin, async (req, res) => {
   res.status(202).end();
   try {
     const result = await applyMergePlan(groups);
+    // Storing ISRCs alone keeps the last real merge on show
     await updateIsrcMergeJob({
-      $set: { applying: false, lastApply: { at: new Date(), ...result } },
+      $set: {
+        applying: false,
+        ...(result.tracksMerged > 0 && {
+          lastApply: { at: new Date(), ...result },
+        }),
+      },
     });
     logger.info(
       `[isrc] merged ${result.tracksMerged} tracks, re-pointed ${result.listensRepointed} listens`,

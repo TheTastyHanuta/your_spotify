@@ -15,6 +15,12 @@ import { alertMessage } from "../../../services/redux/modules/message/reducer";
 import { useAppDispatch } from "../../../services/redux/tools";
 import SettingLine from "../SettingLine";
 import {
+  duplicatesStatus,
+  LookupPhase,
+  lookupControl,
+  lookupPhase,
+} from "./lookup";
+import {
   hasArtistMismatch,
   isGroupIncluded,
   MergeGroup,
@@ -23,29 +29,51 @@ import {
 
 import s from "./index.module.css";
 
+type PendingMerge = ReturnType<typeof summarizeSelectedMerge> & {
+  isrcsToStore: number;
+};
+
+// Merging needs a selected group; without one only the found ISRCs are
+// stored, and with neither the button is disabled and stays "Merge"
+const applyLabel = ({
+  groupCount,
+  isrcsToStore,
+}: {
+  groupCount: number;
+  isrcsToStore: number;
+}) => (groupCount === 0 && isrcsToStore > 0 ? "Store ISRCs" : "Merge");
+
 // Groups shown before "Show all"
 const SHOWN = 50;
 // The lookups take a few seconds per song, a refresh now and then is enough
 const REFRESH_MS = 30_000;
+// While the lookup is on with nothing left, it only checks for new songs
+const IDLE_REFRESH_MS = 5 * 60_000;
 
 const num = (value: number) => (
   <span className="num">{value.toLocaleString()}</span>
 );
 
-// "Waiting, Spotify is blocking …", "12 of 300 songs checked", …
-function lookupStatus({
-  job,
-  progress,
-  perDay,
-  importRunning,
-}: IsrcMergeState) {
-  const total = progress.checked + progress.remaining;
+// "Waiting, Spotify is blocking …", "12 songs left to look up", …
+function lookupStatus(
+  phase: LookupPhase,
+  { job, progress, perDay }: IsrcMergeState,
+) {
+  const left = (
+    <>
+      {num(progress.remaining)} {progress.remaining === 1 ? "song" : "songs"}{" "}
+      left to look up
+    </>
+  );
+  const until = job?.rateLimitedUntil
+    ? DateFormatter.toDateTime(new Date(job.rateLimitedUntil))
+    : null;
   // What the daily request budget lets through, so a wait for it is part of
   // the estimate
   // Counted from the end of a budget wait, the lookups send nothing before
   const start = Math.max(
     Date.now(),
-    job?.budgetWait && job.rateLimitedUntil
+    phase === "budget-wait" && job?.rateLimitedUntil
       ? new Date(job.rateLimitedUntil).getTime()
       : 0,
   );
@@ -58,56 +86,62 @@ function lookupStatus({
         )}
       </>
     ) : null;
-  if (!job || job.stoppedReason === "not-started") {
-    return "Not started";
+  switch (phase) {
+    case "not-started":
+      return "Not started";
+    case "reauth":
+      return "Stopped: the Spotify login of the admin who started it expired. Log in again, then restart";
+    case "user-missing":
+      return "Stopped: the admin who started it was deleted. Restart it";
+    case "paused":
+      return progress.remaining === 0 ? (
+        "Paused, nothing left to look up"
+      ) : (
+        <>Paused, {left}</>
+      );
+    case "idle":
+      return (
+        <>
+          Nothing left to look up
+          {/* The loop checks again every 10 minutes when idle (IDLE_MS) */}
+          <span className={s.statusNote}>
+            Checks for new songs about every 10 minutes
+          </span>
+        </>
+      );
+    case "budget-wait":
+      return (
+        <>
+          Waiting for the daily request budget, continues around {until}
+          {estimate}
+        </>
+      );
+    case "rate-limited":
+      return <>Waiting, Spotify is blocking requests until {until}</>;
+    case "import":
+      return "Waiting for an import to finish";
+    case "running":
+      return (
+        <>
+          {left}
+          {estimate ?? ", no room left in the daily request budget"}
+        </>
+      );
   }
-  if (job.stoppedReason === "reauth") {
-    return "Stopped: the Spotify login of the admin who started it expired. Log in again, then restart";
-  }
-  if (job.stoppedReason === "user-missing") {
-    return "Stopped: the admin who started it was deleted. Restart it";
-  }
-  if (progress.remaining === 0) {
-    return <>All {num(total)} songs checked</>;
-  }
-  if (job.stoppedReason === "paused") {
-    return (
-      <>
-        Paused, {num(progress.checked)} of {num(total)} songs checked
-      </>
-    );
-  }
-  if (
-    job.budgetWait &&
-    job.rateLimitedUntil &&
-    new Date(job.rateLimitedUntil) > new Date()
-  ) {
-    return (
-      <>
-        Waiting for the daily request budget, continues around{" "}
-        {DateFormatter.toDateTime(new Date(job.rateLimitedUntil))}
-        {estimate}
-      </>
-    );
-  }
-  if (job.rateLimitedUntil && new Date(job.rateLimitedUntil) > new Date()) {
-    return (
-      <>
-        Waiting, Spotify is blocking requests until{" "}
-        {DateFormatter.toDateTime(new Date(job.rateLimitedUntil))}
-      </>
-    );
-  }
-  if (importRunning) {
-    return "Waiting for an import to finish";
-  }
-  return (
-    <>
-      {num(progress.checked)} of {num(total)} songs checked
-      {estimate ?? ", no room left in the daily request budget"}
-    </>
-  );
 }
+
+// Read by screen readers when it changes
+const PHASE_NAMES: Record<LookupPhase, string> = {
+  "not-started": "Lookup not running",
+  reauth: "Lookup stopped",
+  "user-missing": "Lookup stopped",
+  paused: "Lookup paused",
+  idle: "Nothing left to look up",
+  "budget-wait": "Lookup waiting",
+  "rate-limited": "Lookup waiting",
+  import: "Lookup waiting",
+  running: "Lookup running",
+};
 
 function GroupRow({
   group,
@@ -228,6 +262,9 @@ export default function MergeDuplicates() {
   const [state, setState] = useState<IsrcMergeState | null>(null);
   const [showAll, setShowAll] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  // What the dialog confirms, taken when it opens, so a refresh meanwhile
+  // can't add groups the admin did not see
+  const [pending, setPending] = useState<PendingMerge | null>(null);
   const [sending, setSending] = useState(false);
   // Only manual choices are stored; everything else follows !hasArtistMismatch
   // live across 30s refreshes so newly discovered mismatches are auto-skipped.
@@ -250,25 +287,30 @@ export default function MergeDuplicates() {
   }, []);
 
   // A merge runs on its own, also after the lookup stopped
-  const active = Boolean(
-    state?.job &&
-    (state.job.applying ||
-      (!state.job.stoppedReason && state.progress.remaining > 0)),
+  const lookupOn = Boolean(state?.job && !state.job.stoppedReason);
+  const busy = Boolean(
+    state?.job?.applying || (lookupOn && (state?.progress.remaining ?? 0) > 0),
   );
+  let refreshMs: number | null = null;
+  if (busy) {
+    refreshMs = REFRESH_MS;
+  } else if (lookupOn) {
+    refreshMs = IDLE_REFRESH_MS;
+  }
 
   useEffect(() => {
     load().catch(console.error);
   }, [load]);
 
   useEffect(() => {
-    if (!active) {
+    if (refreshMs === null) {
       return;
     }
     const interval = setInterval(() => {
       load().catch(console.error);
-    }, REFRESH_MS);
+    }, refreshMs);
     return () => clearInterval(interval);
-  }, [active, load]);
+  }, [refreshMs, load]);
 
   const control = async (pause: boolean) => {
     setSending(true);
@@ -288,16 +330,12 @@ export default function MergeDuplicates() {
   };
 
   const apply = async () => {
-    if (!state) {
+    if (!pending) {
       return;
     }
-    const { approvedGroups } = summarizeSelectedMerge(
-      state.plan.groups,
-      overrides,
-    );
     setSending(true);
     try {
-      await api.applyIsrcMerge(approvedGroups);
+      await api.applyIsrcMerge(pending.approvedGroups);
       setConfirming(false);
     } catch (e: any) {
       console.error(e);
@@ -324,29 +362,33 @@ export default function MergeDuplicates() {
   }
 
   const { job, progress, plan } = state;
-  const canStart = !job || Boolean(job.stoppedReason);
-  // Also while Spotify blocks requests, so the lookup does not go on after it
-  const canPause = Boolean(job && !job.stoppedReason && progress.remaining > 0);
-  // A merge creates the job without starting the lookup
-  const started = Boolean(job && job.stoppedReason !== "not-started");
-  let startLabel = "Start";
-  if (job?.stoppedReason === "paused") {
-    startLabel = "Resume";
-  } else if (started) {
-    startLabel = "Restart";
-  }
+  const phase = lookupPhase(state, Date.now());
+  const button = lookupControl(phase);
   const hasWork = plan.groups.length > 0 || plan.isrcsToStore > 0;
   const selection = summarizeSelectedMerge(plan.groups, overrides);
   const canApply = selection.groupCount > 0 || plan.isrcsToStore > 0;
   const groups = showAll ? plan.groups : plan.groups.slice(0, SHOWN);
 
-  let applyLine: ReactNode = null;
-  if (job?.applying) {
-    applyLine = "Merging…";
-  } else if (job?.lastApply) {
-    applyLine = (
+  const duplicates: Record<ReturnType<typeof duplicatesStatus>, ReactNode> = {
+    groups: (
       <>
-        Last merge {DateFormatter.toDateTime(new Date(job.lastApply.at))}:{" "}
+        {num(plan.groups.length)} {plan.groups.length === 1 ? "song" : "songs"},
+        review below
+      </>
+    ),
+    store: "None, found ISRCs not stored yet",
+    none: "None found",
+    "none-so-far": "None found so far",
+    start: "Start the lookup to find them",
+  };
+
+  let lastMerge: ReactNode = null;
+  if (job?.applying) {
+    lastMerge = "Merging…";
+  } else if (job?.lastApply) {
+    lastMerge = (
+      <>
+        {DateFormatter.toDateTime(new Date(job.lastApply.at))}:{" "}
         {num(job.lastApply.tracksMerged)} versions merged,{" "}
         {num(job.lastApply.listensRepointed)} listens moved
       </>
@@ -355,163 +397,192 @@ export default function MergeDuplicates() {
 
   return (
     <Section title="Merge duplicate songs">
-      <Text element="p" size="normal" className={s.intro}>
-        Spotify gives a song a separate id on every release it appears on, like
-        the album, a single or a compilation, so the stats can count one song
-        several times. The server asks Spotify for each older song&apos;s ISRC,
-        the code of the recording itself, in the background, spread over the day
-        within the daily request budget. An import of Spotify account data also
-        looks up the songs that aren&apos;t stored yet, so some songs can show
-        up as found before the lookup was started. Merging then joins the
-        versions of a recording into the one with the most listens, for every
-        user on this server. Album stats keep the album each listen was played
-        from.
-      </Text>
-
-      <SettingLine
-        left="Lookup on Spotify"
-        right={
-          <span className={s.status}>
-            {lookupStatus(state)}
-            {canStart && (
-              <Button onClick={() => void control(false)} disabled={sending}>
-                {startLabel}
-              </Button>
-            )}
-            {canPause && (
-              <Button onClick={() => void control(true)} disabled={sending}>
-                Pause
-              </Button>
-            )}
-          </span>
-        }
-      />
-      {progress.checked > 0 && (
-        <SettingLine
-          left="Found"
-          right={
-            <>
-              {num(progress.found)} with an ISRC, {num(progress.none)} without
-            </>
-          }
-        />
-      )}
-
-      <h3 className={s.title}>Preview</h3>
-      {!hasWork && (
-        <Text element="p" size="normal" className={s.none}>
-          {started
-            ? `No duplicate songs found${progress.remaining > 0 ? " so far" : ""}.`
-            : "Start the lookup to find duplicate songs."}
-        </Text>
-      )}
-      {hasWork && (
-        <>
+      <span className={s.srOnly} role="status">
+        {job?.applying ? "Merging" : PHASE_NAMES[phase]}
+      </span>
+      <div className={s.top}>
+        <div className={s.lines}>
           <SettingLine
-            left="Songs to merge"
+            left="Songs"
             right={
-              selection.skippedCount > 0 ? (
+              <>
+                {num(progress.songsWithIsrc)} of {num(progress.songs)} with an
+                ISRC
+              </>
+            }
+          />
+          <SettingLine
+            left="Lookup on Spotify"
+            right={
+              <span className={s.status}>
+                <span>{lookupStatus(phase, state)}</span>
+                <Button
+                  aria-label={`${button.label} the ISRC lookup`}
+                  onClick={() => void control(button.pause)}
+                  disabled={sending}>
+                  {button.label}
+                </Button>
+              </span>
+            }
+          />
+          {progress.checked > 0 && (
+            <SettingLine
+              left="Looked up"
+              right={
                 <>
-                  {num(selection.groupCount)} ({num(selection.skippedCount)}{" "}
-                  skipped)
+                  {num(progress.found)} with an ISRC, {num(progress.none)}{" "}
+                  without
+                </>
+              }
+            />
+          )}
+          <SettingLine
+            left="Duplicates"
+            right={duplicates[duplicatesStatus(state)]}
+          />
+          {lastMerge && <SettingLine left="Last merge" right={lastMerge} />}
+        </div>
+        <div className={s.about}>
+          <Text element="p" size="normal" greyed>
+            Spotify gives a song a new id on every release it appears on (the
+            album, a single, a compilation), so the stats can count one song
+            several times.
+          </Text>
+          <Text element="p" size="normal" greyed>
+            The server looks up the ISRC, the code of the recording itself, of
+            older songs stored without one, in the background and within the
+            daily request budget; imports of Spotify account data look up new
+            songs too. Merging joins the versions of a recording into the one
+            with the most listens, for every user on this server. Album stats
+            keep the album each listen was played from.
+          </Text>
+        </div>
+      </div>
+
+      {hasWork && (
+        <div className={s.review}>
+          <div className={s.reviewHead}>
+            <h3 className={s.title}>
+              {plan.groups.length > 0 ? "Ready to merge" : "Ready to store"}
+            </h3>
+            <Text size="normal" greyed>
+              {selection.groupCount > 0 ? (
+                <>
+                  {num(selection.groupCount)}{" "}
+                  {selection.groupCount === 1 ? "song" : "songs"} ·{" "}
+                  {num(selection.tracksToMerge)}{" "}
+                  {selection.tracksToMerge === 1 ? "version" : "versions"} ·{" "}
+                  {num(selection.listensToRepoint)}{" "}
+                  {selection.listensToRepoint === 1 ? "listen" : "listens"} move
                 </>
               ) : (
-                num(selection.groupCount)
-              )
-            }
-          />
-          <SettingLine
-            left="Versions merged"
-            right={num(selection.tracksToMerge)}
-          />
-          <SettingLine
-            left="Listens moved"
-            right={num(selection.listensToRepoint)}
-          />
-          <SettingLine
-            left={applyLine ?? "Apply the preview"}
-            right={
-              <Button
-                variant="contained"
-                onClick={() => setConfirming(true)}
-                disabled={job?.applying || sending || !canApply}>
-                Merge
-              </Button>
-            }
-          />
-          <div className={s.header}>
-            <span>Song</span>
-            <span>Listens that move</span>
-          </div>
-          <div>
-            {groups.map((group) => (
-              <GroupRow
-                key={group.isrc}
-                group={group}
-                included={isGroupIncluded(group, overrides)}
-                onToggle={toggleGroup}
-              />
-            ))}
-          </div>
-          {!showAll && plan.groups.length > SHOWN && (
-            <Button onClick={() => setShowAll(true)} className={s.more}>
-              Show all {plan.groups.length.toLocaleString()}
+                plan.groups.length > 0 && "No song selected"
+              )}
+              {/* Without a merge, storing them is what the button does */}
+              {selection.groupCount === 0 && plan.isrcsToStore > 0 && (
+                <>
+                  {plan.groups.length > 0 && " · "}ISRCs of{" "}
+                  {num(plan.isrcsToStore)}{" "}
+                  {plan.isrcsToStore === 1 ? "song" : "songs"} to store
+                </>
+              )}
+              {selection.skippedCount > 0 && (
+                <> · {num(selection.skippedCount)} skipped</>
+              )}
+            </Text>
+            <Button
+              variant="contained"
+              className={s.apply}
+              onClick={() => {
+                setPending({ ...selection, isrcsToStore: plan.isrcsToStore });
+                setConfirming(true);
+              }}
+              disabled={job?.applying || sending || !canApply}>
+              {applyLabel({
+                groupCount: selection.groupCount,
+                isrcsToStore: plan.isrcsToStore,
+              })}
             </Button>
-          )}
-        </>
-      )}
-      {!hasWork && applyLine && <SettingLine left="Merge" right={applyLine} />}
-
-      <Dialog
-        title={
-          selection.groupCount > 0
-            ? `Merge ${selection.groupCount.toLocaleString()} ${selection.groupCount === 1 ? "song" : "songs"}?`
-            : "Store the ISRCs?"
-        }
-        open={confirming}
-        onClose={() => !sending && setConfirming(false)}>
-        <Text element="p" size="normal" className={s.dialogText}>
-          {selection.groupCount > 0 && (
+          </div>
+          {plan.groups.length > 0 && (
             <>
-              {num(selection.tracksToMerge)}{" "}
-              {selection.tracksToMerge === 1 ? "version is" : "versions are"}{" "}
-              merged into the version with the most listens, and{" "}
-              {num(selection.listensToRepoint)}{" "}
-              {selection.listensToRepoint === 1
-                ? "listen moves"
-                : "listens move"}{" "}
-              with them.{" "}
+              <div className={s.header}>
+                <span>Song</span>
+                <span>Listens that move</span>
+              </div>
+              <div>
+                {groups.map((group) => (
+                  <GroupRow
+                    key={group.isrc}
+                    group={group}
+                    included={isGroupIncluded(group, overrides)}
+                    onToggle={toggleGroup}
+                  />
+                ))}
+              </div>
+              {!showAll && plan.groups.length > SHOWN && (
+                <Button onClick={() => setShowAll(true)} className={s.more}>
+                  Show all {plan.groups.length.toLocaleString()}
+                </Button>
+              )}
             </>
           )}
-          {selection.skippedCount > 0 && (
-            <>
-              {num(selection.skippedCount)} skipped{" "}
-              {selection.skippedCount === 1 ? "group" : "groups"} will not be
-              merged.{" "}
-            </>
-          )}
-          {plan.isrcsToStore > 0 && (
-            <>
-              The ISRCs found for {num(plan.isrcsToStore)} other{" "}
-              {plan.isrcsToStore === 1 ? "song are" : "songs are"} stored, so
-              new listens of their other versions count for them.{" "}
-            </>
-          )}
-          This changes the stats of every user on this server and can only be
-          undone from a database backup.
-        </Text>
-        <div className={s.dialogButton}>
-          <Button onClick={() => setConfirming(false)} disabled={sending}>
-            Cancel
-          </Button>
-          <LoadingButton
-            loading={sending}
-            onClick={() => void apply()}
-            variant="contained">
-            Merge
-          </LoadingButton>
         </div>
-      </Dialog>
+      )}
+
+      {pending && (
+        <Dialog
+          title={
+            pending.groupCount > 0
+              ? `Merge ${pending.groupCount.toLocaleString()} ${pending.groupCount === 1 ? "song" : "songs"}?`
+              : "Store the ISRCs?"
+          }
+          open={confirming}
+          onClose={() => !sending && setConfirming(false)}>
+          <Text element="p" size="normal" className={s.dialogText}>
+            {pending.groupCount > 0 && (
+              <>
+                {num(pending.tracksToMerge)}{" "}
+                {pending.tracksToMerge === 1 ? "version is" : "versions are"}{" "}
+                merged into the version with the most listens, and{" "}
+                {num(pending.listensToRepoint)}{" "}
+                {pending.listensToRepoint === 1
+                  ? "listen moves"
+                  : "listens move"}{" "}
+                with them.{" "}
+              </>
+            )}
+            {pending.skippedCount > 0 && (
+              <>
+                {num(pending.skippedCount)} skipped{" "}
+                {pending.skippedCount === 1 ? "group" : "groups"} will not be
+                merged.{" "}
+              </>
+            )}
+            {pending.isrcsToStore > 0 && (
+              <>
+                The ISRCs found for {num(pending.isrcsToStore)}{" "}
+                {pending.groupCount > 0 && "other "}
+                {pending.isrcsToStore === 1 ? "song are" : "songs are"} stored,
+                so new listens of their other versions count for them.{" "}
+              </>
+            )}
+            This changes the stats of every user on this server and can only be
+            undone from a database backup.
+          </Text>
+          <div className={s.dialogButton}>
+            <Button onClick={() => setConfirming(false)} disabled={sending}>
+              Cancel
+            </Button>
+            <LoadingButton
+              loading={sending}
+              onClick={() => void apply()}
+              variant="contained">
+              {applyLabel(pending)}
+            </LoadingButton>
+          </div>
+        </Dialog>
+      )}
     </Section>
   );
 }
