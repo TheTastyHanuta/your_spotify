@@ -37,6 +37,8 @@ interface PageHeroProps {
   actions?: ReactNode;
   // Shown instead of the lead item when there is none
   empty?: ReactNode;
+  // Shorter header for utility pages like Settings
+  compact?: boolean;
 }
 
 export default function PageHero({
@@ -51,6 +53,7 @@ export default function PageHero({
   aside,
   actions,
   empty,
+  compact,
 }: PageHeroProps) {
   const dispatch = useAppDispatch();
   const intervalDetail = useSelector(selectIntervalDetail);
@@ -65,7 +68,7 @@ export default function PageHero({
 
   return (
     <>
-      <header className={clsx(s.root, "page-hero")}>
+      <header className={clsx(s.root, compact && s.compact, "page-hero")}>
         <div className={s.titlerow}>
           {crumb && <div className={s.crumb}>{crumb}</div>}
           {title && <h1 className={s.title}>{title}</h1>}
@@ -86,7 +89,7 @@ export default function PageHero({
             {images?.length ? (
               <IdealImage
                 images={images}
-                size={round ? 150 : 112}
+                size={compact ? 56 : round ? 150 : 112}
                 className={clsx(s.cover, round && s.round)}
                 alt=""
               />

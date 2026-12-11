@@ -1,11 +1,13 @@
 import { Button } from "@mui/material";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import InfiniteScroll from "react-infinite-scroll-component";
 import { useDispatch } from "react-redux";
 
+import Dialog from "../../../components/Dialog";
 import InlineTrack from "../../../components/InlineTrack";
 import ItemRow, { ArtistNames } from "../../../components/ItemRow";
 import Loader from "../../../components/Loader";
+import LoadingButton from "../../../components/LoadingButton";
 import Section from "../../../components/Section";
 import Text from "../../../components/Text";
 import { api } from "../../../services/apis/api";
@@ -31,13 +33,23 @@ const NO_INTERVAL: Interval = {
 export default function RemovedListens() {
   const dispatch = useDispatch();
   const [isMobile] = useMobile();
-  const { items, hasMore, onNext, updateItems, dataLength } = useInfiniteScroll(
-    NO_INTERVAL,
-    (_start, _end, nb, offset) => api.getRemovedListens(nb, offset),
-  );
+  const { items, hasMore, onNext, updateItems, clear, dataLength } =
+    useInfiniteScroll(NO_INTERVAL, (_start, _end, nb, offset) =>
+      api.getRemovedListens(nb, offset),
+    );
 
   // A second click while a restore runs would shift the next page twice
   const [restoring, setRestoring] = useState<string[]>([]);
+  const [totalCount, setTotalCount] = useState<number | null>(null);
+  const [confirmAll, setConfirmAll] = useState(false);
+  const [restoringAll, setRestoringAll] = useState(false);
+
+  useEffect(() => {
+    api
+      .getRemovedListensCount()
+      .then(({ data }) => setTotalCount(data.count))
+      .catch(console.error);
+  }, []);
 
   const restore = async (listen: TrackInfoWithFullArtistAlbum) => {
     setRestoring((ids) => [...ids, listen._id]);
@@ -55,17 +67,72 @@ export default function RemovedListens() {
       return;
     }
     updateItems((prev) => prev.filter((item) => item._id !== listen._id), -1);
+    setTotalCount((n) => (n !== null ? Math.max(0, n - 1) : null));
+    dispatch(
+      alertMessage({
+        level: "info",
+        message: `Restored "${listen.track.name}" to your stats`,
+      }),
+    );
   };
 
+  const restoreAll = async () => {
+    setRestoringAll(true);
+    try {
+      const { data } = await api.restoreAllListens();
+      clear();
+      setTotalCount(0);
+      setConfirmAll(false);
+      dispatch(
+        alertMessage({
+          level: "info",
+          message: `Restored ${data.restored.toLocaleString()} ${data.restored === 1 ? "listen" : "listens"} to your stats`,
+        }),
+      );
+    } catch (e) {
+      console.error(e);
+      dispatch(
+        alertMessage({
+          level: "error",
+          message: "Could not restore all listens",
+        }),
+      );
+    } finally {
+      setRestoringAll(false);
+    }
+  };
+
+  const shownCount = totalCount ?? (hasMore ? null : items.length);
+  const title =
+    shownCount && shownCount > 0 ? (
+      <>
+        Removed listens (
+        <span className="num">{shownCount.toLocaleString()}</span>)
+      </>
+    ) : (
+      "Removed listens"
+    );
+
   return (
-    <Section title="Removed listens">
-      <Text element="span" className={s.intro} size="normal">
-        Listens you removed from the history. They count nowhere until you
-        restore them.
+    <Section
+      title={title}
+      right={
+        items.length > 0 ? (
+          <Button
+            size="small"
+            disabled={restoringAll}
+            onClick={() => setConfirmAll(true)}>
+            Restore all
+          </Button>
+        ) : undefined
+      }>
+      <Text element="span" className={s.intro} size="normal" greyed>
+        Listens you removed from your history. They are excluded from all stats
+        until you restore them.
       </Text>
       {!hasMore && items.length === 0 && (
         <Text className={s.none} size="normal">
-          You have not removed any listen
+          No removed listens.
         </Text>
       )}
       <InfiniteScroll
@@ -106,7 +173,7 @@ export default function RemovedListens() {
             right={
               <Button
                 size="small"
-                disabled={restoring.includes(listen._id)}
+                disabled={restoringAll || restoring.includes(listen._id)}
                 onClick={() => void restore(listen)}>
                 Restore
               </Button>
@@ -114,6 +181,27 @@ export default function RemovedListens() {
           />
         ))}
       </InfiniteScroll>
+      <Dialog
+        title="Restore all removed listens?"
+        open={confirmAll}
+        onClose={() => !restoringAll && setConfirmAll(false)}>
+        <Text element="p" size="normal" className={s.dialogText}>
+          {shownCount
+            ? `All ${shownCount.toLocaleString()} removed listens will count toward your stats and history again.`
+            : "All removed listens will count toward your stats and history again."}
+        </Text>
+        <div className={s.dialogActions}>
+          <Button onClick={() => setConfirmAll(false)} disabled={restoringAll}>
+            Cancel
+          </Button>
+          <LoadingButton
+            loading={restoringAll}
+            variant="contained"
+            onClick={() => void restoreAll()}>
+            Restore all
+          </LoadingButton>
+        </div>
+      </Dialog>
     </Section>
   );
 }

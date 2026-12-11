@@ -76,7 +76,8 @@
   background: color-mix(in srgb, var(--text) 6%, transparent);
 }
 
-.item.active {
+.item.active,
+.account.active {
   color: var(--text);
   background: color-mix(in srgb, var(--tint) 18%, transparent);
 }
@@ -96,14 +97,19 @@
   color: var(--muted);
 }
 
+.accountwrap {
+  border-top: 1px solid var(--line);
+  padding-top: 4px;
+}
+
 .account {
   display: flex;
   align-items: center;
   gap: 10px;
   width: 100%;
-  padding: 10px 8px 2px;
+  padding: 6px 8px;
   border: none;
-  border-top: 1px solid var(--line);
+  border-radius: 5px;
   background: none;
   color: var(--text);
   font: inherit;
@@ -112,9 +118,13 @@
   text-align: left;
 }
 
+.account:hover {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+
 .accountcompact {
   justify-content: center;
-  padding: 10px 0 2px;
+  padding: 6px 0;
 }
 
 .avatar {

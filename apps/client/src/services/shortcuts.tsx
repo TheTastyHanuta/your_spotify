@@ -1,13 +1,19 @@
-import { createContext, ReactNode, useContext, useEffect, useRef } from "react";
-
-import { noop } from "./tools";
+import {
+  createContext,
+  ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+} from "react";
 
 interface ShortcutsContext {
-  register: (sequence: string, callback: () => void) => void;
+  register: (sequence: string, callback: () => void) => () => void;
 }
 
 export const ShortcutsContext = createContext<ShortcutsContext>({
-  register: noop,
+  register: () => () => {},
 });
 
 interface ShortcutsContextProviderProps {
@@ -29,7 +35,7 @@ export function stringifySequence(sequence: string) {
   return sequence.split("+").map(getString).join("+");
 }
 
-function normalizeSequence(sequence: string) {
+export function normalizeSequence(sequence: string) {
   const parts = sequence.split("+");
   const modifiers: string[] = [];
   const nonModifiers: string[] = [];
@@ -52,21 +58,38 @@ function normalizeSequence(sequence: string) {
   return [...sortedModifiers, ...nonModifiers].join("+");
 }
 
+export function createShortcutRegistry() {
+  const entries = new Map<string, () => void>();
+
+  function register(sequence: string, callback: () => void) {
+    const key = normalizeSequence(sequence);
+    entries.set(key, callback);
+    return () => {
+      if (entries.get(key) === callback) {
+        entries.delete(key);
+      }
+    };
+  }
+
+  function get(sequence: string) {
+    return entries.get(normalizeSequence(sequence));
+  }
+
+  return { register, get };
+}
+
 export function ShortcutsContextProvider({
   children,
 }: ShortcutsContextProviderProps) {
-  const registered = useRef(new Map<string, () => void>());
+  const registry = useRef(createShortcutRegistry());
 
-  const register = (sequence: string, callback: () => void) => {
-    const normalizedSequence = normalizeSequence(sequence);
-    if (registered.current.has(normalizedSequence)) {
-      console.warn(`Sequence ${sequence} already exists as a shortcut`);
-      return;
-    }
-    registered.current.set(normalizedSequence, callback);
-  };
+  const register = useCallback(
+    (sequence: string, callback: () => void) =>
+      registry.current.register(sequence, callback),
+    [],
+  );
 
-  const value = { register };
+  const value = useMemo(() => ({ register }), [register]);
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -93,9 +116,7 @@ export function ShortcutsContextProvider({
         keys.push(event.key.toLowerCase());
       }
 
-      const sequence = keys.join("+");
-      const normalizedSequence = normalizeSequence(sequence);
-      const callback = registered.current.get(normalizedSequence);
+      const callback = registry.current.get(keys.join("+"));
 
       if (callback) {
         event.preventDefault();
@@ -117,13 +138,20 @@ export function ShortcutsContextProvider({
   );
 }
 
-export function useRegisterShortcut(sequence: string, callback: () => void) {
+export function useRegisterShortcut(
+  sequence: string,
+  callback: () => void,
+  enabled = true,
+) {
   const ref = useRef(callback);
   ref.current = callback;
 
   const { register } = useContext(ShortcutsContext);
 
   useEffect(() => {
+    if (!enabled) {
+      return;
+    }
     return register(sequence, () => ref.current());
-  }, [register, sequence]);
+  }, [register, sequence, enabled]);
 }

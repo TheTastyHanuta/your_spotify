@@ -20,18 +20,17 @@ import AllowRegistration from "./AllowRegistration";
 import BlacklistArtist from "./BlacklistArtist";
 import DarkMode from "./DarkMode";
 import DateFormat from "./DateFormat";
-import DeleteUser from "./DeleteUser";
 import EnableAffinity from "./EnableAffinity";
 import Importer from "./Importer";
 import MergeDuplicates from "./MergeDuplicates";
 import PublicToken from "./PublicToken";
 import RelogToSpotify from "./RelogToSpotify";
 import RemovedListens from "./RemovedListens";
-import SetAdmin from "./SetAdmin";
 import SpotifyAccountInfos from "./SpotifyAccountInfos";
 import SpotifyUsage from "./SpotifyUsage";
 import { StatMeasurement } from "./StatMeasurement";
 import Timezone from "./Timezone";
+import Users from "./Users";
 
 import s from "./index.module.css";
 
@@ -78,6 +77,7 @@ export default function Settings() {
       <PageHero
         title="Settings"
         hideInterval
+        compact
         images={sme?.images}
         round
         name={user.username}
@@ -94,38 +94,42 @@ export default function Settings() {
           <Route
             path="/account"
             element={
-              <div className={clsx("ruled-columns", s.panels)}>
+              <>
+                <div className={clsx("ruled-columns", s.panels)}>
+                  {!isPublic && (
+                    <AccountInfos user={user} isPublic={isPublic} />
+                  )}
+                  {sme && !isPublic && (
+                    <SpotifyAccountInfos spotifyAccount={sme} />
+                  )}
+                  <DarkMode />
+                  {!isPublic && <RelogToSpotify />}
+                  {!sme && !isPublic && <PublicToken />}
+                </div>
                 {!isPublic && (
-                  <AccountInfos
-                    user={user}
-                    settings={settings}
-                    isPublic={isPublic}
-                  />
+                  <div className={s.stack}>
+                    {sme && <PublicToken />}
+                    <Importer />
+                  </div>
                 )}
-                {sme && !isPublic && (
-                  <SpotifyAccountInfos spotifyAccount={sme} />
-                )}
-                <DarkMode />
-                {!isPublic && <RelogToSpotify />}
-                {!isPublic && <Importer />}
-                {!isPublic && <PublicToken />}
-              </div>
+              </>
             }
           />
           <Route
             path="/admin"
             element={
-              <div className={clsx("ruled-columns", s.panels)}>
-                {user.admin && !isPublic && <SetAdmin />}
-                {user.admin && !isPublic && <DeleteUser />}
-                {user.admin && !isPublic && (
-                  <AllowRegistration settings={settings} />
-                )}
-                {user.admin && !isPublic && (
-                  <EnableAffinity settings={settings} />
-                )}
-                {user.admin && !isPublic && <MergeDuplicates />}
-              </div>
+              user.admin && !isPublic ? (
+                <>
+                  <div className={clsx("ruled-columns", s.panels)}>
+                    <AllowRegistration settings={settings} />
+                    <EnableAffinity settings={settings} />
+                  </div>
+                  <div className={s.stack}>
+                    <Users />
+                    <MergeDuplicates />
+                  </div>
+                </>
+              ) : null
             }
           />
           {user.admin && !isPublic && (
@@ -134,13 +138,19 @@ export default function Settings() {
           <Route
             path="/statistics"
             element={
-              <div className={clsx("ruled-columns", s.panels)}>
-                {!isPublic && <BlacklistArtist />}
-                {!isPublic && <RemovedListens />}
-                {!isPublic && <Timezone />}
-                {!isPublic && <DateFormat />}
-                {!isPublic && <StatMeasurement />}
-              </div>
+              !isPublic ? (
+                <>
+                  <div className={clsx("ruled-columns", s.panels)}>
+                    <StatMeasurement />
+                    <Timezone />
+                  </div>
+                  <div className={s.stack}>
+                    <DateFormat />
+                    <BlacklistArtist />
+                    <RemovedListens />
+                  </div>
+                </>
+              ) : null
             }
           />
           <Route

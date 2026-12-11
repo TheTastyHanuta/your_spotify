@@ -122,9 +122,54 @@
   text-underline-offset: 3px;
 }
 
+.compact {
+  padding: 14px 28px 18px;
+}
+
+.compact .titlerow {
+  margin-bottom: 12px;
+}
+
+.compact .lead {
+  align-items: center;
+  gap: 14px;
+}
+
+.compact .cover,
+.compact .round {
+  width: 56px;
+  height: 56px;
+}
+
+.compact .nocover {
+  font-size: 22px;
+}
+
+.compact .name {
+  font-size: 24px;
+}
+
+.compact .meta {
+  margin-top: 4px;
+}
+
 @media screen and (max-width: 900px) {
   .root {
     padding: 14px 16px 20px;
+  }
+
+  .compact {
+    padding: 12px 16px 14px;
+  }
+
+  .compact .cover,
+  .compact .round {
+    width: 48px;
+    height: 48px;
+  }
+
+  .compact .name {
+    font-size: 20px;
   }
 
   .titlerow {

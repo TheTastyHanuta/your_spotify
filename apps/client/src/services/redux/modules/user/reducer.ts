@@ -2,6 +2,7 @@ import { createAction, createReducer } from "@reduxjs/toolkit";
 
 import { api } from "../../../apis/api";
 import { presetIntervals } from "../../../intervals";
+import { setAdmin } from "../admin/thunk";
 import {
   changeUsername,
   checkLogged,
@@ -81,5 +82,11 @@ export default createReducer(initialState, (builder) => {
       return;
     }
     state.user.settings.darkMode = arg;
+  });
+
+  builder.addCase(setAdmin.fulfilled, (state, { meta: { arg } }) => {
+    if (state.user && state.user._id === arg.id) {
+      state.user.admin = arg.status;
+    }
   });
 });

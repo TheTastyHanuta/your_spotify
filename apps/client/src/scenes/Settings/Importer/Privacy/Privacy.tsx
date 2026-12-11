@@ -34,17 +34,18 @@ export default function Privacy() {
 
   return (
     <div>
-      <Text className={s.import} size="normal">
-        Here you can import previous data from Spotify privacy data. You can
-        request them{" "}
+      <Text className={s.import} size="normal" greyed>
+        Import up to one year of recent listening history from Spotify&apos;s{" "}
         <a
           target="_blank"
-          href="https://www.spotify.com/us/account/privacy/"
+          href="https://www.spotify.com/account/privacy/"
           rel="noreferrer">
-          here
-        </a>
-        . It usually takes a week for them to get back to you. Once received,
-        upload here your files beginning with <code>StreamingHistory</code>.
+          Privacy Settings
+        </a>{" "}
+        (&ldquo;Account data&rdquo;). Spotify usually takes a few days to
+        prepare the download. Upload the JSON files starting with{" "}
+        <code>StreamingHistory</code>; plays already in your history are skipped
+        automatically.
       </Text>
       {/* A real button, so the keyboard can open the file picker too */}
       <input
@@ -58,7 +59,7 @@ export default function Privacy() {
       <Button
         startIcon={<UploadFile />}
         onClick={() => fileInput.current?.click()}>
-        Select your StreamingHistoryX.json files
+        Select StreamingHistory JSON files
       </Button>
       {files &&
         Array.from(Array(files.length).keys()).map((i) => (
@@ -68,13 +69,13 @@ export default function Privacy() {
         ))}
       {wrongFiles && (
         <Text className={s.alert} size="normal">
-          Some file do not being with <code>StreamingHistory</code>, import
-          might not work
+          Some files do not start with <code>StreamingHistory</code>; the import
+          might fail.
         </Text>
       )}
       {files && !wrongFiles && (
         <Text className={s.noalert} size="normal">
-          Everything looks fine for the import to work
+          Files look ready to import.
         </Text>
       )}
       {files && (

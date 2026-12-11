@@ -62,7 +62,6 @@ export default function Album({
         <IdealImage
           className={s.cover}
           images={album.images}
-          alt="Album cover"
           size={40}
           width={40}
           height={40}

@@ -14,6 +14,7 @@ import { useNavigate } from "../../../services/hooks/useNavigate";
 import { selectUser } from "../../../services/redux/modules/user/selector";
 import SiderSearch from "../../SiderSearch";
 import { useCopyShareLink } from "../Sider/AccountMenu";
+import { isNavItemActive } from "../Sider/isNavItemActive";
 import { useLinks } from "../Sider/useLinks";
 
 import s from "./index.module.css";
@@ -25,7 +26,7 @@ export default function BottomBar() {
   const { pathname } = useLocation();
   const links = useLinks();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
-  const { toCopy, onCopy } = useCopyShareLink(user);
+  const { toCopy, onCopy, onMissingToken } = useCopyShareLink();
 
   if (!user) {
     return null;
@@ -36,7 +37,9 @@ export default function BottomBar() {
     close();
     navigate(to);
   };
-  const chartsActive = pathname.startsWith("/top/");
+  const chartsActive = ["/top/songs", "/top/artists", "/top/albums"].some(
+    (link) => isNavItemActive(pathname, link),
+  );
   // The menu holds what has no button of its own
   const menu = links
     .map((category) => ({
@@ -52,7 +55,7 @@ export default function BottomBar() {
   const moreActive =
     pathname.startsWith("/settings") ||
     menu.some((category) =>
-      category.items.some((item) => item.link === pathname),
+      category.items.some((item) => isNavItemActive(pathname, item.link)),
     );
 
   return (
@@ -93,7 +96,7 @@ export default function BottomBar() {
           ...category.items.map((item) => (
             <MenuItem
               key={item.link}
-              selected={pathname === item.link}
+              selected={isNavItemActive(pathname, item.link)}
               onClick={() => go(item.link)}>
               {item.label}
             </MenuItem>
@@ -107,11 +110,20 @@ export default function BottomBar() {
             Settings
           </MenuItem>
         )}
-        {!user.isGuest && (
-          <CopyToClipboard text={toCopy} onCopy={onCopy}>
-            <MenuItem onClick={close}>Share this page</MenuItem>
-          </CopyToClipboard>
-        )}
+        {!user.isGuest &&
+          (user.publicToken ? (
+            <CopyToClipboard text={toCopy} onCopy={onCopy}>
+              <MenuItem onClick={close}>Share this page</MenuItem>
+            </CopyToClipboard>
+          ) : (
+            <MenuItem
+              onClick={() => {
+                close();
+                onMissingToken();
+              }}>
+              Share this page
+            </MenuItem>
+          ))}
         <MenuItem onClick={() => go("/logout")}>Log out</MenuItem>
       </Menu>
     </nav>

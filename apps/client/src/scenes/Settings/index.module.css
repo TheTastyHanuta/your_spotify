@@ -1,4 +1,9 @@
 /* Panels two by two in .ruled-columns, a rule under each */
-.panels > * {
+.panels > *,
+.stack > * {
   border-bottom: 1px solid var(--line);
+}
+
+.intro {
+  margin: 0 0 12px;
 }

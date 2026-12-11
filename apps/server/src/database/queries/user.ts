@@ -455,17 +455,34 @@ export const removeListens = (userId: string, infoIds: string[]) =>
     { $addToSet: { blacklistedBy: "listen" } },
   );
 
-export const restoreListens = async (userId: string, infoIds: string[]) => {
+export const restoreListens = async (userId: string, infoIds?: string[]) => {
   const owned = {
     owner: new Types.ObjectId(userId),
-    _id: { $in: infoIds.map((id) => new Types.ObjectId(id)) },
+    ...(infoIds
+      ? { _id: { $in: infoIds.map((id) => new Types.ObjectId(id)) } }
+      : { blacklistedBy: "listen" as const }),
   };
-  await InfosModel.updateMany(owned, { $pull: { blacklistedBy: "listen" } });
+  const pulled = await InfosModel.updateMany(owned, {
+    $pull: { blacklistedBy: "listen" },
+  });
   await InfosModel.updateMany(
-    { ...owned, blacklistedBy: { $size: 0 } },
+    {
+      owner: new Types.ObjectId(userId),
+      ...(infoIds
+        ? { _id: { $in: infoIds.map((id) => new Types.ObjectId(id)) } }
+        : {}),
+      blacklistedBy: { $size: 0 },
+    },
     { $unset: { blacklistedBy: 1 } },
   );
+  return pulled.modifiedCount;
 };
+
+export const countRemovedListens = (userId: string) =>
+  InfosModel.countDocuments({
+    owner: new Types.ObjectId(userId),
+    blacklistedBy: "listen",
+  });
 
 export const deleteInfos = (infoIds: string[]) =>
   InfosModel.deleteMany({

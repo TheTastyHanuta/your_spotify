@@ -16,12 +16,10 @@
 
 .right {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
+  gap: 8px;
   text-align: right;
-}
-
-.right > span {
-  margin-right: 8px;
 }
 
 /* A muted line under the count */

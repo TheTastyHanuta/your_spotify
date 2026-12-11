@@ -15,6 +15,7 @@ import { selectUser } from "../../../services/redux/modules/user/selector";
 import { useAppDispatch } from "../../../services/redux/tools";
 import SiderSearch from "../../SiderSearch";
 import AccountMenu from "./AccountMenu";
+import { isNavItemActive } from "./isNavItemActive";
 import { useLinks } from "./useLinks";
 
 import s from "./index.module.css";
@@ -70,7 +71,7 @@ export default function Sider({ rail }: SiderProps) {
                 </div>
               )}
               {items.map((item) => {
-                const active = pathname === item.link;
+                const active = isNavItemActive(pathname, item.link);
                 const link = (
                   <Link
                     to={item.link}
@@ -110,7 +111,11 @@ export default function Sider({ rail }: SiderProps) {
             )}
           </div>
         )}
-        <AccountMenu user={user} compact={rail} />
+        <AccountMenu
+          user={user}
+          compact={rail}
+          active={pathname.startsWith("/settings")}
+        />
       </div>
     </div>
   );

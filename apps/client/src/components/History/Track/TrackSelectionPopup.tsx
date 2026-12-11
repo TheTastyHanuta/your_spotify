@@ -11,6 +11,8 @@ interface TrackSelectionPopupProps {
   anchor: VirtualElement | undefined;
   onClose: () => void;
   songIds: string[];
+  // Number of selected listen rows when multiple listens can share a song
+  listenCount?: number;
   // Removes the selected listens from the stats
   onRemove?: () => void;
 }
@@ -19,6 +21,7 @@ export function TrackSelectionPopup({
   anchor,
   onClose,
   songIds,
+  listenCount,
   onRemove,
 }: TrackSelectionPopupProps) {
   const dispatch = useDispatch();
@@ -34,6 +37,15 @@ export function TrackSelectionPopup({
     return null;
   }
 
+  const songLabel = `${songIds.length} ${songIds.length === 1 ? "song" : "songs"}`;
+  const title =
+    listenCount === undefined
+      ? `${songLabel} selected`
+      : listenCount === songIds.length
+        ? `${listenCount} ${listenCount === 1 ? "listen" : "listens"} selected`
+        : `${listenCount} ${listenCount === 1 ? "listen" : "listens"} selected (${songLabel})`;
+  const removeCount = listenCount ?? songIds.length;
+
   return (
     <Popover
       open={Boolean(anchor)}
@@ -42,9 +54,7 @@ export function TrackSelectionPopup({
       // PaperProps={{ className: s.root }}
       transformOrigin={{ horizontal: "left", vertical: "top" }}
       anchorOrigin={{ horizontal: "left", vertical: "bottom" }}>
-      <MenuTitle>
-        {songIds.length} {songIds.length === 1 ? "song" : "songs"} selected
-      </MenuTitle>
+      <MenuTitle>{title}</MenuTitle>
       <MenuItem onClick={handlePlaylist}>Add to playlist</MenuItem>
       {onRemove && (
         <MenuItem
@@ -53,9 +63,9 @@ export function TrackSelectionPopup({
             onClose();
             onRemove();
           }}>
-          {songIds.length === 1
+          {removeCount === 1
             ? "Remove listen"
-            : `Remove ${songIds.length} listens`}
+            : `Remove ${removeCount} listens`}
         </MenuItem>
       )}
     </Popover>

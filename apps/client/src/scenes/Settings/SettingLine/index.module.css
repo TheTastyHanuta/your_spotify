@@ -1,18 +1,24 @@
 .root {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 6px 16px;
   min-height: 40px;
-  padding: 4px 0;
+  padding: 6px 0;
 }
 
 .root + .root {
   border-top: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
 }
 
+.label {
+  min-width: 0;
+}
+
 .value {
   min-width: 0;
+  margin-left: auto;
   overflow-wrap: anywhere;
   text-align: right;
 }

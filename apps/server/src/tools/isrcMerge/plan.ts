@@ -1,5 +1,7 @@
 // Pure part of the ISRC merge
 
+import { normalizeIsrc } from "../isrc";
+
 export interface PlanTrack {
   id: string;
   isrc: string;
@@ -45,4 +47,36 @@ export function planMerge(tracks: PlanTrack[]): MergeGroup[] {
       primaryId: primary.id,
       secondaryIds,
     }));
+}
+
+export interface ApprovedMergeGroup {
+  isrc: string;
+  trackIds: string[];
+}
+
+export function filterMergeGroups(
+  groups: MergeGroup[],
+  approved?: Iterable<ApprovedMergeGroup>,
+): MergeGroup[] {
+  if (approved === undefined) {
+    return groups;
+  }
+  const approvedByIsrc = new Map<string, Set<string>>();
+  for (const item of approved) {
+    const isrc = normalizeIsrc(item.isrc);
+    if (isrc) {
+      approvedByIsrc.set(isrc, new Set(item.trackIds));
+    }
+  }
+  return groups.filter((group) => {
+    const allowedIds = approvedByIsrc.get(group.isrc);
+    if (!allowedIds) {
+      return false;
+    }
+    const currentIds = [group.primaryId, ...group.secondaryIds];
+    return (
+      currentIds.length === allowedIds.size &&
+      currentIds.every((id) => allowedIds.has(id))
+    );
+  });
 }

@@ -1,4 +1,5 @@
 import {
+  Button,
   FormControl,
   Input,
   InputLabel,
@@ -124,7 +125,6 @@ export default function PlaylistDialog() {
             {playlists?.map((playlist) => (
               <MenuItem key={playlist.id} value={playlist.id}>
                 <IdealImage
-                  alt="playlist cover"
                   className={s.playlistCover}
                   images={playlist.images}
                   size={50}
@@ -141,12 +141,15 @@ export default function PlaylistDialog() {
         <CountChooser value={context.nb} setValue={changeNumber} />
       )}
       <div className={s.button}>
+        <Button onClick={reset} sx={{ mr: 1 }}>
+          Cancel
+        </Button>
         <LoadingButton
           loading={loading}
           variant="contained"
           onClick={add}
           disabled={!canAdd}>
-          {selectedPlaylist ? "Add" : "Create"}
+          {tab === 1 ? "Add to playlist" : "Create playlist"}
         </LoadingButton>
       </div>
     </Dialog>

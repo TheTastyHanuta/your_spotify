@@ -1,53 +1,65 @@
-import { Input, Button } from "@mui/material";
+import { Input } from "@mui/material";
 import { useState } from "react";
 
+import LoadingButton from "../../../components/LoadingButton";
 import Section from "../../../components/Section";
 import { changeUsername } from "../../../services/redux/modules/user/thunk";
 import { User } from "../../../services/redux/modules/user/types";
 import { useAppDispatch } from "../../../services/redux/tools";
-import { GlobalPreferences } from "../../../services/types";
 import SettingLine from "../SettingLine";
 
 import s from "./index.module.css";
 
 interface AccountInfosProps {
   user: User;
-  settings: GlobalPreferences;
   isPublic: boolean;
 }
 
-export default function AccountInfos({
-  user,
-  settings,
-  isPublic,
-}: AccountInfosProps) {
+export default function AccountInfos({ user, isPublic }: AccountInfosProps) {
   const dispatch = useAppDispatch();
   const [name, setName] = useState("");
+  const [saving, setSaving] = useState(false);
 
-  const submit = (ev: React.SyntheticEvent) => {
+  const trimmed = name.trim();
+  const canSubmit =
+    trimmed.length >= 2 && trimmed.length <= 64 && trimmed !== user.username;
+
+  const submit = async (ev: React.SyntheticEvent) => {
     ev.preventDefault();
-    dispatch(changeUsername(name));
+    if (!canSubmit) {
+      return;
+    }
+    setSaving(true);
+    const result = await dispatch(changeUsername(trimmed));
+    setSaving(false);
+    if (changeUsername.fulfilled.match(result)) {
+      setName("");
+    }
   };
 
   return (
-    <Section title="Account infos">
-      <SettingLine left="Account ID" right={user._id} />
-      <SettingLine left="Account name" right={user.username} />
+    <Section title="Account">
+      <SettingLine left="Username" right={user.username} />
       <SettingLine
-        left="Allow new registrations"
-        right={settings.allowRegistrations ? "Yes" : "No"}
+        left="Account ID"
+        right={<span className="num">{user._id}</span>}
       />
       {!isPublic && (
-        <form onSubmit={submit} className={s.root}>
+        <form onSubmit={(ev) => void submit(ev)} className={s.root}>
           <Input
-            placeholder="Rename account..."
+            inputProps={{ "aria-label": "New username", maxLength: 64 }}
+            placeholder="New username"
             fullWidth
             value={name}
             onChange={(ev) => setName(ev.target.value)}
           />
-          <Button type="submit" variant="contained">
-            Change
-          </Button>
+          <LoadingButton
+            type="submit"
+            variant="contained"
+            loading={saving}
+            disabled={!canSubmit}>
+            Rename
+          </LoadingButton>
         </form>
       )}
     </Section>

@@ -43,10 +43,7 @@ export default function SiderSearch({
   );
   const [open, setOpen] = useState(false);
 
-  if (showShortcut) {
-    // eslint-disable-next-line react-hooks/rules-of-hooks
-    useRegisterShortcut("Meta+k", () => setOpen(true));
-  }
+  useRegisterShortcut("Meta+k", () => setOpen(true), showShortcut);
 
   function handleTrackClick(track: Track) {
     setSearch("");
