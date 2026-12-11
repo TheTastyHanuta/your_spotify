@@ -136,8 +136,18 @@ export function useInfiniteScroll<T>(
   // For rows removed from (shift < 0) or put back into the server's list: the
   // next page starts that many rows earlier or later
   const updateItems = (update: (items: T[]) => T[], shift: number) => {
-    fetchedCountRef.current += shift;
+    fetchedCountRef.current = Math.max(0, fetchedCountRef.current + shift);
     setItems(update);
+  };
+
+  // Empties the list when the whole server-side collection was cleared
+  const clear = () => {
+    generationRef.current += 1;
+    isFetchingRef.current = false;
+    fetchedCountRef.current = 0;
+    setItems([]);
+    setHasMore(false);
+    setFailedFetches(0);
   };
 
   // dataLength is only a reset key for InfiniteScroll, never a rendered count,
@@ -147,6 +157,7 @@ export function useInfiniteScroll<T>(
     hasMore,
     onNext,
     updateItems,
+    clear,
     dataLength: items.length + failedFetches,
   };
 }

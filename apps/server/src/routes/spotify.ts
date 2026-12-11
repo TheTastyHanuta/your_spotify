@@ -17,6 +17,7 @@ import {
   getArtists,
   removeListens,
   restoreListens,
+  countRemovedListens,
 } from "../database";
 import {
   CollaborativeMode,
@@ -189,12 +190,24 @@ router.post("/listens/remove", logged, async (req, res) => {
   res.status(204).end();
 });
 
+router.get("/removed-listens/count", logged, async (req, res) => {
+  const { user } = req as LoggedRequest;
+  const count = await countRemovedListens(user._id.toString());
+  res.status(200).send({ count });
+});
+
 router.post("/listens/restore", logged, async (req, res) => {
   const { user } = req as LoggedRequest;
   const { ids } = validate(req.body, listenIdsSchema);
 
   await restoreListens(user._id.toString(), ids);
   res.status(204).end();
+});
+
+router.post("/listens/restore-all", logged, async (req, res) => {
+  const { user } = req as LoggedRequest;
+  const restored = await restoreListens(user._id.toString());
+  res.status(200).send({ restored });
 });
 
 const interval = z.object({

@@ -8,7 +8,7 @@ import { ITooltip } from "../iTooltip/iTooltip";
 import s from "./index.module.css";
 
 interface SectionProps {
-  title: string;
+  title: ReactNode;
   // Explains the section, in a tooltip next to the title
   info?: string;
   tabs?: { value: string; label: string }[];
