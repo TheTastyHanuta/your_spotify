@@ -186,6 +186,7 @@ export default function History({
         anchor={anchor}
         onClose={() => setAnchor(undefined)}
         songIds={uniqSongIds}
+        listenCount={selectedListens.length}
         onRemove={() => void remove(selectedListens)}
       />
       <Snackbar

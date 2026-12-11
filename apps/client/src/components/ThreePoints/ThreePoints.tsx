@@ -1,15 +1,7 @@
 import { MoreHoriz, MoreVert } from "@mui/icons-material";
-import {
-  Button,
-  ClickAwayListener,
-  Fade,
-  IconButton,
-  Paper,
-  Popper,
-  Tooltip,
-} from "@mui/material";
+import { IconButton, Menu, MenuItem } from "@mui/material";
 import clsx from "clsx";
-import { useRef, useState } from "react";
+import { useId, useState } from "react";
 
 import s from "./index.module.css";
 
@@ -18,72 +10,58 @@ export interface ThreePointItem {
   onClick: () => void;
   style?: "normal" | "destructive";
   disabled?: boolean;
-  disabledTooltip?: string;
 }
 
 interface ThreePointsProps {
   items: ThreePointItem[];
   horizontal?: boolean;
+  ariaLabel?: string;
 }
 
-export default function ThreePoints({ items, horizontal }: ThreePointsProps) {
-  const [open, setOpen] = useState(false);
-  const buttonRef = useRef<HTMLButtonElement | null>(null);
+export default function ThreePoints({
+  items,
+  horizontal,
+  ariaLabel = "More actions",
+}: ThreePointsProps) {
+  const [anchorEl, setAnchorEl] = useState<HTMLButtonElement | null>(null);
+  const menuId = useId();
 
-  const internClick = (index: number) => {
-    items[index]?.onClick();
-    setOpen(false);
-  };
+  if (items.length === 0) {
+    return null;
+  }
+
+  const open = Boolean(anchorEl);
+  const close = () => setAnchorEl(null);
 
   return (
-    <ClickAwayListener onClickAway={() => setOpen(false)}>
-      <div>
-        <IconButton
-          size="small"
-          ref={buttonRef}
-          onClick={() => setOpen((v) => !v)}>
-          {horizontal ? (
-            <MoreHoriz fontSize="small" />
-          ) : (
-            <MoreVert fontSize="small" />
-          )}
-        </IconButton>
-        <Popper
-          open={open}
-          anchorEl={buttonRef.current}
-          popperOptions={{ placement: "auto-start" }}
-          transition>
-          {({ TransitionProps }) => (
-            <Fade {...TransitionProps}>
-              {/* The same overlay as MUI's menus */}
-              <Paper elevation={8} className={s.popper}>
-                {items.map((item, index) => (
-                  <Tooltip
-                    key={item.label}
-                    title={(item.disabled && item.disabledTooltip) || ""}>
-                    <Button
-                      key={index}
-                      variant="text"
-                      disabled={item.disabled}
-                      className={clsx({
-                        [s.item]: true,
-                        [s[item.style ?? "normal"]]: true,
-                      })}
-                      onClick={() => internClick(index)}>
-                      {item.label}
-                    </Button>
-                  </Tooltip>
-                ))}
-                {items.length === 0 && (
-                  <Button variant="text" disabled>
-                    No action available
-                  </Button>
-                )}
-              </Paper>
-            </Fade>
-          )}
-        </Popper>
-      </div>
-    </ClickAwayListener>
+    <>
+      <IconButton
+        size="small"
+        aria-label={ariaLabel}
+        aria-haspopup="menu"
+        aria-expanded={open ? "true" : undefined}
+        aria-controls={open ? menuId : undefined}
+        onClick={(event) => setAnchorEl(event.currentTarget)}>
+        {horizontal ? (
+          <MoreHoriz fontSize="small" />
+        ) : (
+          <MoreVert fontSize="small" />
+        )}
+      </IconButton>
+      <Menu id={menuId} open={open} anchorEl={anchorEl} onClose={close}>
+        {items.map((item) => (
+          <MenuItem
+            key={item.label}
+            disabled={item.disabled}
+            className={clsx(item.style === "destructive" && s.destructive)}
+            onClick={() => {
+              close();
+              item.onClick();
+            }}>
+            {item.label}
+          </MenuItem>
+        ))}
+      </Menu>
+    </>
   );
 }

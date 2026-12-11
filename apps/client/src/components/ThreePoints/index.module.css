@@ -1,12 +1,3 @@
-.popper {
-  padding: 8px;
-  display: flex;
-  flex-direction: column;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  z-index: 1;
-}
-
 .destructive {
   color: var(--down) !important;
   font-weight: normal;

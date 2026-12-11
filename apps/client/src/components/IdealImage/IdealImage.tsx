@@ -16,7 +16,7 @@ export default function IdealImage({
   return (
     <img
       className={s.image}
-      alt="cover"
+      alt=""
       src={images ? getAtLeastImage(images, size) : "/no_data.png"}
       height={size}
       width={size}

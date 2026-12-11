@@ -62,7 +62,6 @@ export default function Artist({
         <IdealImage
           images={artist.images}
           size={40}
-          alt="Artist cover"
           className={s.cover}
           width={40}
           height={40}
