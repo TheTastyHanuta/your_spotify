@@ -11,7 +11,7 @@ interface SettingLineProps {
 export default function SettingLine({ left, right }: SettingLineProps) {
   return (
     <div className={s.root}>
-      <Text size="normal" greyed>
+      <Text size="normal" greyed className={s.label}>
         {left}
       </Text>
       <Text size="normal" className={s.value}>

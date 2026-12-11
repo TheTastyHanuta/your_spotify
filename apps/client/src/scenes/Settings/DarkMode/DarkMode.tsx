@@ -4,8 +4,8 @@ import DarkModeSwitch from "./DarkModeSwitch";
 
 export default function DarkMode() {
   return (
-    <Section title="Dark mode">
-      <SettingLine left="Dark mode type" right={<DarkModeSwitch />} />
+    <Section title="Appearance">
+      <SettingLine left="Theme" right={<DarkModeSwitch />} />
     </Section>
   );
 }

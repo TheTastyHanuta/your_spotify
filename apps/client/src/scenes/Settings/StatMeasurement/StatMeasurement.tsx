@@ -11,8 +11,8 @@ import SettingLine from "../SettingLine";
 import s from "./index.module.css";
 
 const units = [
-  { label: "Count", value: "number" as const },
-  { label: "Duration", value: "duration" as const },
+  { label: "Plays", value: "number" as const },
+  { label: "Listening time", value: "duration" as const },
 ];
 
 export function StatMeasurement() {
@@ -29,15 +29,15 @@ export function StatMeasurement() {
   };
 
   return (
-    <Section title="Stat measurement used">
-      <Text element="span" className={s.marginbottom} size="normal">
-        Measurement used to compute most listened elements.
+    <Section title="Ranking metric">
+      <Text element="span" className={s.marginbottom} size="normal" greyed>
+        Rank your top songs, artists and albums by play count or time listened.
       </Text>
       <SettingLine
-        left="Stat measurement"
+        left="Rank by"
         right={
           <Segmented
-            label="Stat measurement"
+            label="Ranking metric"
             value={statMeasurement}
             options={units}
             onChange={handleChangeStatMeasurement}

@@ -34,21 +34,18 @@ export default function FullPrivacy() {
 
   return (
     <div>
-      <Text className={s.import} size="normal">
-        Here you can import previous data from Spotify privacy data. This is the
-        data you requested by mail specifically asking for extended data. It
-        usually takes a few weeks for them to get back to you. Once received,
-        upload here your files beginning with&nbsp;
-        <code>Streaming_History_Audio</code>
-        .
-        <br />
-        Read more&nbsp;
+      <Text className={s.import} size="normal" greyed>
+        Import your complete lifetime listening history from Spotify&apos;s{" "}
         <a
           target="_blank"
           href="https://www.spotify.com/account/privacy/"
           rel="noreferrer">
-          here
-        </a>
+          Privacy Settings
+        </a>{" "}
+        (&ldquo;Extended streaming history&rdquo;). Spotify usually takes a few
+        weeks to prepare the export. Upload the JSON files starting with{" "}
+        <code>Streaming_History_Audio</code>; plays already in your history are
+        skipped automatically.
       </Text>
       {/* A real button, so the keyboard can open the file picker too */}
       <input
@@ -62,7 +59,7 @@ export default function FullPrivacy() {
       <Button
         startIcon={<UploadFile />}
         onClick={() => fileInput.current?.click()}>
-        Select your Streaming_History_Audio.json files
+        Select Streaming_History_Audio JSON files
       </Button>
       {files &&
         Array.from(Array(files.length).keys()).map((i) => (
@@ -72,13 +69,13 @@ export default function FullPrivacy() {
         ))}
       {wrongFiles && (
         <Text className={s.alert} size="normal">
-          Some file do not being with <code>Streaming_History_Audio</code>,
-          import might not work
+          Some files do not start with <code>Streaming_History_Audio</code>; the
+          import might fail.
         </Text>
       )}
       {files && !wrongFiles && (
         <Text className={s.noalert} size="normal">
-          Everything looks fine for the import to work
+          Files look ready to import.
         </Text>
       )}
       {files && (

@@ -11,12 +11,20 @@ import {
   pauseImport,
   startImportPrivacy,
 } from "../../../../services/redux/modules/import/thunk";
-import { ImporterStateStatus } from "../../../../services/redux/modules/import/types";
+import {
+  ImporterStateStatus,
+  ImporterStateType,
+} from "../../../../services/redux/modules/import/types";
 import { useAppDispatch } from "../../../../services/redux/tools";
 import { compact } from "../../../../services/tools";
 import SettingLine from "../../SettingLine";
 
 import s from "./index.module.css";
+
+const typeToLabel: Record<ImporterStateType, string> = {
+  [ImporterStateType.privacy]: "Account data",
+  [ImporterStateType.fullPrivacy]: "Extended streaming history",
+};
 
 const statusToString: Record<ImporterStateStatus, string> = {
   "failure-removed": "Failed and cleaned",
@@ -55,7 +63,7 @@ export default function ImportHistory() {
                 {DateFormatter.toDateTime(new Date(st.createdAt))}
               </Text>
               <Text element="div" size="normal" greyed>
-                {st.type} ·{" "}
+                {typeToLabel[st.type] ?? st.type} ·{" "}
                 {st.status === "waiting" && st.budgetWait
                   ? "Waiting for the daily request budget"
                   : statusToString[st.status]}

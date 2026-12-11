@@ -40,10 +40,9 @@ export default function BlacklistArtist() {
 
   return (
     <Section title="Blacklisted artists">
-      <Text element="span" className={s.marginbottom} size="normal">
-        Blacklist artists so they never appear in the statistics. Blacklisting
-        an artist will remove already existing records and never record them
-        again.
+      <Text element="span" className={s.marginbottom} size="normal" greyed>
+        Hide an artist from your overall stats and listening history. Your plays
+        are still saved and return if you remove them from this list.
       </Text>
       <div className={s.root}>
         <ResourceSearch
@@ -53,7 +52,7 @@ export default function BlacklistArtist() {
         />
         {blacklisted.length === 0 && (
           <Text className={s.none} size="normal">
-            You have not blacklisted any artist
+            No blacklisted artists.
           </Text>
         )}
         {compact(blacklisted.map((b) => artists[b])).map((artist) => (
@@ -64,11 +63,12 @@ export default function BlacklistArtist() {
               size={48}
               width={48}
               height={48}
-              alt="artist"
+              alt=""
             />
             <InlineArtist artist={artist} size="normal" />
             <IconButton
               className={s.unblacklist}
+              aria-label={`Remove ${artist.name} from blacklist`}
               onClick={() => askUnblacklist(artist)}>
               <UnblacklistIcon />
             </IconButton>

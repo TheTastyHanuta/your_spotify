@@ -27,12 +27,15 @@ export const setAdmin = myAsyncThunk<void, { id: string; status: boolean }>(
   async ({ id, status }, tapi) => {
     try {
       await api.setAdmin(id, status);
-    } catch (e) {
+    } catch (e: any) {
       console.error(e);
+      const zeroAdmin = e?.response?.data?.code === "CANNOT_HAVE_ZERO_ADMIN";
       tapi.dispatch(
         alertMessage({
           level: "error",
-          message: "Could not set this user admin status",
+          message: zeroAdmin
+            ? "At least one administrator is required"
+            : "Could not update this user's admin status",
         }),
       );
       throw e;

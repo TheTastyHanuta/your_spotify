@@ -464,6 +464,19 @@ export default function SpotifyUsage() {
     (a, b) => a + (b ?? 0),
     0,
   );
+  // The stat cells cover completed hours; showing the current hour once on the
+  // hour cell reconciles the strip with the live daily budget below.
+  const thisHour = usage.hourly.at(-1)?.total ?? 0;
+  const lastHourUsual = usualNote(usage.lastHour, "hour");
+  const lastHourNote =
+    thisHour > 0 ? (
+      <>
+        +{num(thisHour)} this hour
+        {lastHourUsual && <> · {lastHourUsual}</>}
+      </>
+    ) : (
+      lastHourUsual
+    );
   const busiestName = { hours: "hour", days: "day", weeks: "week" }[range];
 
   return (
@@ -474,15 +487,15 @@ export default function SpotifyUsage() {
           {
             label: "Last full hour",
             value: usage.lastHour.value.toLocaleString(),
-            note: usualNote(usage.lastHour, "hour"),
+            note: lastHourNote,
           },
           {
-            label: "Last 24 hours",
+            label: "Last 24 full hours",
             value: usage.last24h.value.toLocaleString(),
             note: usualNote(usage.last24h, "day"),
           },
           {
-            label: "Last 7 days",
+            label: "Last 7 full days",
             value: usage.last7d.value.toLocaleString(),
             note: usualNote(usage.last7d, "week"),
           },

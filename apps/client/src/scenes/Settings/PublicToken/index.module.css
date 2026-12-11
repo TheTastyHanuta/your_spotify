@@ -1,9 +1,18 @@
 .disclaimer {
-  margin-bottom: 16px;
+  margin: 0 0 14px;
+  max-width: 68ch;
 }
 
-.link {
-  cursor: pointer;
+.linkRow {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.linkText {
+  word-break: break-all;
 }
 
 .row {
@@ -11,4 +20,17 @@
   flex-direction: row;
   align-items: center;
   justify-content: flex-end;
+  gap: 8px;
+}
+
+.dialogText {
+  max-width: 56ch;
+  margin: 0;
+}
+
+.dialogActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
 }
