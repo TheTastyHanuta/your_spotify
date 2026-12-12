@@ -16,6 +16,9 @@ export interface Track {
   is_local: boolean;
   mergedInto?: string;
   name: string;
+  // Earliest release among the albums of the track and of the tracks merged
+  // into it, kept by releaseDatesLoop (database/queries/releaseDates.ts)
+  releaseDate?: string;
   preview_url: string;
   track_number: number;
   type: string;
@@ -24,7 +27,7 @@ export interface Track {
 
 export type SpotifyTrack = Omit<
   Track,
-  "artists" | "album" | "isrc" | "mergedInto"
+  "artists" | "album" | "isrc" | "mergedInto" | "releaseDate"
 > & {
   artists: SpotifyArtist[];
   album: SpotifyAlbum;
@@ -51,6 +54,7 @@ export const TrackSchema = new Schema<Track>(
     mergedInto: String,
     name: String,
     preview_url: String,
+    releaseDate: String,
     track_number: Number,
     type: String,
     uri: String,

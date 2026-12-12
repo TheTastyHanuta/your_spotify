@@ -9,6 +9,7 @@ import ItemTimeline, {
 } from "../../components/ItemTimeline";
 import { NB_SHOWN, seeAll } from "../../components/ListPage";
 import PageHero from "../../components/PageHero";
+import { releasedText } from "../../components/ReleaseRows";
 import Section from "../../components/Section";
 import StatStrip from "../../components/StatStrip";
 import { AlbumStatsResponse, api } from "../../services/apis/api";
@@ -73,14 +74,7 @@ export default function AlbumStats({ stats }: AlbumStatsProps) {
                 <Link to={`/artist/${artist.id}`}>{artist.name}</Link>
               </Fragment>
             ))}
-            {stats.album.release_date && (
-              <>
-                {" · "}
-                <span className="num">
-                  {stats.album.release_date.slice(0, 4)}
-                </span>
-              </>
-            )}
+            {stats.release && <> · {releasedText(stats.release)}</>}
           </>
         }
       />

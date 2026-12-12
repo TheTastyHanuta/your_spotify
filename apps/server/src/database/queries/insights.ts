@@ -5,6 +5,7 @@ import { ArtistModel, InfosModel } from "../Models";
 import { notRemoved } from "../schemas/info";
 import { User } from "../schemas/user";
 import { matchArtistListens } from "./artist";
+import { loadReleaseDates } from "./releases";
 import {
   basicMatch,
   getDateParts,
@@ -291,7 +292,14 @@ export const getTaste = async (user: User, start: Date, end: Date) => {
       $project: {
         plays: 1,
         durationMs: 1,
-        releaseDate: { $arrayElemAt: ["$album.release_date", 0] },
+        // The song's earliest release, the played album's until the next
+        // refresh stores it
+        releaseDate: {
+          $ifNull: [
+            { $arrayElemAt: ["$track.releaseDate", 0] },
+            { $arrayElemAt: ["$album.release_date", 0] },
+          ],
+        },
         albumType: { $arrayElemAt: ["$album.album_type", 0] },
         explicit: { $arrayElemAt: ["$track.explicit", 0] },
         trackDurationMs: { $arrayElemAt: ["$track.duration_ms", 0] },
@@ -771,70 +779,71 @@ export const getBestOfPartOfDay = async (
   }));
 };
 
+type ReleaseStep = {
+  _id: { step: StepId; track: string; album: string };
+  plays: number;
+};
+
+export function releaseYearsByStep(
+  rows: ReleaseStep[],
+  stored: Map<string, string>,
+  albumById: Map<string, { release_date?: string }>,
+) {
+  const steps = new Map<string, { _id: StepId; plays: Map<number, number> }>();
+  for (const {
+    _id: { step, track, album },
+    plays,
+  } of rows) {
+    const key = JSON.stringify(step);
+    let group = steps.get(key);
+    if (!group) {
+      group = { _id: step, plays: new Map() };
+      steps.set(key, group);
+    }
+    const date = stored.get(track) ?? albumById.get(album)?.release_date;
+    const year = Number(date?.slice(0, 4));
+    if (year > 1900) {
+      group.plays.set(year, (group.plays.get(year) ?? 0) + plays);
+    }
+  }
+  return [...steps.values()].map(({ _id, plays }) => ({
+    _id,
+    years: [...plays]
+      .map(([year, n]) => ({ year, plays: n }))
+      .sort((a, b) => a.year - b.year),
+  }));
+}
+
 // Plays per release year in each time step, for the musical age over time.
-// Per album, as the release date is the album's.
+// A song's year is its earliest release; the dates are read once per song
+// here rather than looked up for every step.
 export const getReleaseYearsPer = async (
   user: User,
   start: Date,
   end: Date,
   timeSplit: Timesplit,
 ) => {
-  const steps: { _id: StepId; years: { year: string; plays: number }[] }[] =
-    await InfosModel.aggregate([
-      ...basicMatch(user._id, start, end),
-      {
-        $project: {
-          parts: getDateParts(user.settings.timezone, timeSplit),
-          albumId: 1,
-        },
+  const rows: ReleaseStep[] = await InfosModel.aggregate([
+    ...basicMatch(user._id, start, end),
+    {
+      $project: {
+        parts: getDateParts(user.settings.timezone, timeSplit),
+        id: 1,
+        albumId: 1,
       },
-      {
-        $group: {
-          _id: {
-            ...getGroupingByTimeSplit(timeSplit, "parts"),
-            album: "$albumId",
-          },
-          plays: { $sum: 1 },
+    },
+    {
+      $group: {
+        _id: {
+          step: getGroupingByTimeSplit(timeSplit, "parts"),
+          track: "$id",
+          album: "$albumId",
         },
+        plays: { $sum: 1 },
       },
-      {
-        $lookup: {
-          from: "albums",
-          localField: "_id.album",
-          foreignField: "id",
-          as: "album",
-        },
-      },
-      // Per release year in the database, so a step holds at most a year per
-      // release year, not an entry per album
-      {
-        $group: {
-          _id: {
-            step: getGroupingByTimeSplit(timeSplit, "_id"),
-            year: {
-              $substrCP: [
-                { $ifNull: [{ $arrayElemAt: ["$album.release_date", 0] }, ""] },
-                0,
-                4,
-              ],
-            },
-          },
-          plays: { $sum: "$plays" },
-        },
-      },
-      {
-        $group: {
-          _id: "$_id.step",
-          years: { $push: { year: "$_id.year", plays: "$plays" } },
-        },
-      },
-      ...sortByTimeSplit(timeSplit, "_id"),
-    ]);
-  return steps.map((step) => ({
-    _id: step._id,
-    years: step.years
-      .map(({ year, plays }) => ({ year: Number(year), plays }))
-      .filter(({ year }) => year > 1900)
-      .sort((a, b) => a.year - b.year),
-  }));
+    },
+    ...sortByTimeSplit(timeSplit, "_id.step"),
+  ]).allowDiskUse(true);
+  const { stored, albumById } = await loadReleaseDates(rows);
+  return releaseYearsByStep(rows, stored, albumById);
 };

@@ -12,6 +12,7 @@ import {
   ItemType,
 } from "../database";
 import { getAlbums } from "../database/queries/album";
+import { releaseOf } from "../database/queries/releases";
 import { Artist } from "../database/schemas/artist";
 import { isLoggedOrGuest, validate } from "../tools/middleware";
 import { LoggedRequest } from "../tools/types";
@@ -57,6 +58,12 @@ router.get("/:id/stats", isLoggedOrGuest, async (req, res) => {
     res.status(200).send({ code: "NEVER_LISTENED" });
     return;
   }
+  // The song's earliest release, its album's until the next refresh
+  const release = await releaseOf(
+    user,
+    firstLast.first.played_at,
+    track.releaseDate ?? album?.release_date,
+  );
   res
     .status(200)
     .send({
@@ -66,6 +73,7 @@ router.get("/:id/stats", isLoggedOrGuest, async (req, res) => {
       listenedOn,
       firstLast,
       recentHistory,
+      release,
       total: { count },
     });
 });

@@ -145,6 +145,42 @@ export type ShortTrack = Pick<Track, "id" | "name" | "album" | "artists"> & {
   full_artists: Pick<Artist, "id" | "name">[];
 };
 type NewTrack = { track: ShortTrack; plays: number; first: string };
+// Release rows: when it came out ("YYYY", "YYYY-MM" or "YYYY-MM-DD") and the
+// days to its first play, null when unknown
+type ReleaseRow = {
+  plays: number;
+  releaseDate: string;
+  firstPlay: string;
+  days: number | null;
+};
+export type ReleaseSong = ReleaseRow & { track: ShortTrack };
+export type ReleaseAlbum = ReleaseRow & {
+  album: Pick<
+    Album,
+    "id" | "name" | "images" | "release_date" | "album_type"
+  > & { full_artists: Pick<Artist, "id" | "name">[] };
+};
+// Counted over releases (albums and singles) with a known delay for dayOne,
+// firstWeek and medianDays
+export type ReleaseCounts = {
+  releases: number;
+  dayOne: number;
+  firstWeek: number;
+  medianDays: number | null;
+};
+export type ReleasesResponse = {
+  songs: ReleaseSong[];
+  albums: ReleaseAlbum[];
+  counts: ReleaseCounts;
+};
+export type OldNewSong = ReleaseSong & { years: number };
+export type FastestArtist = {
+  artist: ShortArtist;
+  releases: number;
+  medianDays: number;
+  dayOne: number;
+};
+export type ReleaseInfo = { date: string; days: number | null } | null;
 export type DiscoveryOverviewResponse = {
   plays: number;
   newArtists: number;
@@ -437,12 +473,15 @@ export type TrackStatsResponse = {
   listenedOn: { count: number; album: Album }[];
   firstLast: { first: TrackInfo; last: TrackInfo };
   recentHistory: TrackInfo[];
+  // The song's earliest release
+  release: ReleaseInfo;
   total: { count: number };
 };
 
 export type AlbumStatsResponse = {
   album: Album;
   artists: Artist[];
+  release: ReleaseInfo;
   // Plays of each song from this album only
   tracks: { track: Track; count: number }[];
   firstLast: {
@@ -612,6 +651,19 @@ export const api = {
       nb,
     }),
   // nb: rows of knownArtistTracks and comebacks
+  // Songs and albums released from `from` to `to` (inclusive "YYYY-MM-DD",
+  // the period's days when left out) and played in the period
+  getReleases: (
+    start: Date,
+    end: Date,
+    nb: number,
+    from?: string,
+    to?: string,
+  ) => get<ReleasesResponse>("/spotify/releases", { start, end, nb, from, to }),
+  getOldNewToYou: (start: Date, end: Date, nb: number) =>
+    get<OldNewSong[]>("/spotify/releases/old-new-to-you", { start, end, nb }),
+  getFastestArtists: (nb: number) =>
+    get<FastestArtist[]>("/spotify/releases/fastest-artists", { nb }),
   getDiscoveryOverview: (start: Date, end: Date, nb: number) =>
     get<DiscoveryOverviewResponse>("/spotify/discoveries/overview", {
       start,

@@ -8,6 +8,7 @@ import {
   getAlbums,
   getFirstAndLastListenedAlbum,
 } from "../database/queries/album";
+import { releaseOf } from "../database/queries/releases";
 import { fetchAlbumTracklist } from "../tools/albumTracklist";
 import { isLoggedOrGuest, validate } from "../tools/middleware";
 import { LoggedRequest } from "../tools/types";
@@ -47,6 +48,11 @@ router.get("/:id/stats", isLoggedOrGuest, async (req, res) => {
     res.status(200).send({ code: "NEVER_LISTENED" });
     return;
   }
+  const release = await releaseOf(
+    user,
+    firstLast.first.played_at,
+    album.release_date,
+  );
   // The album's tracklist, for its songs only played from other releases, is
   // fetched from Spotify on the first view. Only for the user's own view with
   // a working login: a share link must not spend the owner's requests.
@@ -58,7 +64,9 @@ router.get("/:id/stats", isLoggedOrGuest, async (req, res) => {
     id,
     tracks.map((song: { _id: string }) => song._id),
   );
-  res.status(200).send({ album, artists, firstLast, tracks, ...elsewhere });
+  res
+    .status(200)
+    .send({ album, artists, firstLast, tracks, release, ...elsewhere });
 });
 
 router.get("/:id/rank", isLoggedOrGuest, async (req, res) => {

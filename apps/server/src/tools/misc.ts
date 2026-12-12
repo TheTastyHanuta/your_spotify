@@ -394,3 +394,14 @@ export function uniqBy<T>(source: T[], getId: (item: T) => string): T[] {
 
   return final;
 }
+
+// One call at a time: each call waits for the one before it to end, failed
+// or not
+export function serialize<T>(fn: () => Promise<T>) {
+  let last: Promise<unknown> = Promise.resolve();
+  return () => {
+    const run = last.then(fn, fn);
+    last = run.catch(() => undefined);
+    return run;
+  };
+}

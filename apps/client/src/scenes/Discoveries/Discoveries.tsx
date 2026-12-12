@@ -7,6 +7,7 @@ import AddToPlaylist from "../../components/AddToPlaylist";
 import { RowsSkeleton } from "../../components/ItemRow";
 import { NB_SHOWN, seeAll } from "../../components/ListPage";
 import PageHero from "../../components/PageHero";
+import { oldNewRow, ReleaseSection } from "../../components/ReleaseRows";
 import Section from "../../components/Section";
 import StatStrip from "../../components/StatStrip";
 import Text from "../../components/Text";
@@ -25,6 +26,9 @@ import {
   newSongInfo,
   newSongList,
   newTrackRow,
+  OLD_NEW_EMPTY,
+  OLD_NEW_INFO,
+  RELEASES_INFO,
 } from "./rows";
 import Stick from "./Stick";
 
@@ -41,6 +45,18 @@ export default function Discoveries() {
   );
   const artists = useAPI(
     api.getDiscoveries,
+    interval.start,
+    interval.end,
+    NB_SHOWN + 1,
+  );
+  const releases = useAPI(
+    api.getReleases,
+    interval.start,
+    interval.end,
+    NB_SHOWN + 1,
+  );
+  const oldNew = useAPI(
+    api.getOldNewToYou,
     interval.start,
     interval.end,
     NB_SHOWN + 1,
@@ -139,6 +155,31 @@ export default function Discoveries() {
         )}
       </Section>
     ),
+    <ReleaseSection
+      key="releases"
+      title="Released in this period"
+      info={RELEASES_INFO}
+      releases={releases}
+      link={(tab) => `/discoveries/released?tab=${tab}`}
+      when="in this period"
+    />,
+    <Section
+      key="old-new"
+      title="Old to the world, new to you"
+      info={OLD_NEW_INFO}
+      link={seeAll(oldNew, "/discoveries/old-new-to-you")}>
+      {oldNew ? (
+        oldNew.length > 0 ? (
+          oldNew.slice(0, NB_SHOWN).map(oldNewRow)
+        ) : (
+          <Text size="normal" greyed>
+            {OLD_NEW_EMPTY}
+          </Text>
+        )
+      ) : (
+        <RowsSkeleton />
+      )}
+    </Section>,
     <Hooked key="hooked" />,
     !wholeHistory && (
       <Section
@@ -179,6 +220,13 @@ export default function Discoveries() {
               (wholeHistory
                 ? "Every song is new over your whole history"
                 : `${overview.newTracksByKnownArtists.toLocaleString()} by artists you knew`),
+          },
+          {
+            label: "Releases heard",
+            value: releases ? releases.counts.releases.toLocaleString() : "—",
+            note:
+              releases &&
+              `${releases.counts.dayOne.toLocaleString()} on day one · ${releases.counts.firstWeek.toLocaleString()} in the first week`,
           },
           // Always 100% over the whole history, plays per song tell instead,
           // like the Habits trait

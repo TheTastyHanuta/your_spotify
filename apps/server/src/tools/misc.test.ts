@@ -11,6 +11,7 @@ import {
   minOfArray,
   removeDiacritics,
   retryPromise,
+  serialize,
 } from "./misc";
 
 describe("errorReason", () => {
@@ -110,4 +111,40 @@ test("removeDiacritics keeps the base letters", () => {
   expect(removeDiacritics("Beyoncé Sigur Rós Motörhead")).toBe(
     "Beyonce Sigur Ros Motorhead",
   );
+});
+
+describe("serialize", () => {
+  test("starts a call only after the one before it ended, even a failed one", async () => {
+    const order: string[] = [];
+    let release!: () => void;
+    const runs = [
+      () =>
+        new Promise<void>((resolve) => {
+          order.push("start 1");
+          release = () => {
+            order.push("end 1");
+            resolve();
+          };
+        }),
+      async () => {
+        order.push("start 2");
+        throw new Error("fails");
+      },
+      async () => {
+        order.push("start 3");
+      },
+    ];
+    let i = 0;
+    const run = serialize(() => runs[i++]!());
+    const first = run();
+    const second = run();
+    const third = run();
+    await Promise.resolve();
+    expect(order).toStrictEqual(["start 1"]);
+    release();
+    await first;
+    await expect(second).rejects.toThrow("fails");
+    await third;
+    expect(order).toStrictEqual(["start 1", "end 1", "start 2", "start 3"]);
+  });
 });

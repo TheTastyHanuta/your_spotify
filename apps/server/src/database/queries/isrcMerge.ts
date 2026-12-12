@@ -7,6 +7,7 @@ import {
   PlanTrack,
   planMerge,
 } from "../../tools/isrcMerge/plan";
+import { logger } from "../../tools/logger";
 import { chunk } from "../../tools/misc";
 import {
   AlbumModel,
@@ -18,6 +19,7 @@ import {
 } from "../Models";
 import { IsrcMergeJob } from "../schemas/isrcMerge";
 import { SpotifyImage } from "../schemas/types";
+import { refreshReleaseDates } from "./releaseDates";
 
 const UPDATE_BATCH_SIZE = 1000;
 const MAX_REPOINT_PASSES = 10;
@@ -355,7 +357,11 @@ const mergeGroup = async ({ isrc, primaryId, secondaryIds }: MergeGroup) => {
     // The ISRC index is unique, the secondaries give theirs up first
     const tracks = await TrackModel.updateMany(
       { id: { $in: batch }, mergedInto: { $exists: false } },
-      { $set: { mergedInto: primaryId }, $unset: { isrc: "" } },
+      // The date is the primary's to hold from now on
+      {
+        $set: { mergedInto: primaryId },
+        $unset: { isrc: "", releaseDate: "" },
+      },
     );
     tracksMerged += tracks.modifiedCount;
   }
@@ -399,5 +405,11 @@ export const applyMergePlan = async (
     tracksMerged += result.tracksMerged;
   }
   listensRepointed += await repointListensOnMergedTracks();
+  // The merge is done either way; the hourly refresh catches up on a failure
+  await refreshReleaseDates().catch((error: unknown) =>
+    logger.warn(
+      `[release dates] refresh after the merge failed: ${error instanceof Error ? error.message : error}`,
+    ),
+  );
   return { tracksMerged, listensRepointed };
 };

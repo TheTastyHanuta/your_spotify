@@ -39,6 +39,7 @@ import {
   getArtistPhases,
   getHookedArtists,
 } from "../database/queries/hooked";
+import { periodDays } from "../database/queries/hooks";
 import {
   getCalendar,
   getDiscoveries,
@@ -50,6 +51,11 @@ import {
   getTaste,
   getTimeline,
 } from "../database/queries/insights";
+import {
+  getFastestArtists,
+  getOldNewToYou,
+  getReleases,
+} from "../database/queries/releases";
 import { getTimezone } from "../database/queries/statsTools";
 import {
   getEras,
@@ -665,6 +671,43 @@ router.get("/discoveries/overview", isLoggedOrGuest, async (req, res) => {
   const { user } = req as LoggedRequest;
   const { start, end, nb } = validate(req.query, listSchema);
   res.status(200).send(await getDiscoveryOverview(user, start, end, nb));
+});
+
+// from and to: the release days, inclusive; the period's days when left out
+const releaseDay = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/)
+  .optional();
+const releasesSchema = discoveriesSchema.extend({
+  from: releaseDay,
+  to: releaseDay,
+});
+
+router.get("/releases", isLoggedOrGuest, async (req, res) => {
+  const { user } = req as LoggedRequest;
+  const { start, end, nb, from, to } = validate(req.query, releasesSchema);
+  const [fromDay, toDay] = periodDays(
+    start,
+    end,
+    getTimezone(user.settings.timezone),
+  );
+  res
+    .status(200)
+    .send(
+      await getReleases(user, start, end, from ?? fromDay, to ?? toDay, nb),
+    );
+});
+
+router.get("/releases/old-new-to-you", isLoggedOrGuest, async (req, res) => {
+  const { user } = req as LoggedRequest;
+  const { start, end, nb } = validate(req.query, discoveriesSchema);
+  res.status(200).send(await getOldNewToYou(user, start, end, nb));
+});
+
+router.get("/releases/fastest-artists", isLoggedOrGuest, async (req, res) => {
+  const { user } = req as LoggedRequest;
+  const { nb } = validate(req.query, z.object({ nb: nbRows(5) }));
+  res.status(200).send(await getFastestArtists(user, nb));
 });
 
 // hooksOnly: leave the comebacks out

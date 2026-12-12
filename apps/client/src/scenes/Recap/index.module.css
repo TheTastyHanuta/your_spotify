@@ -235,3 +235,7 @@
     aspect-ratio: 1;
   }
 }
+
+.note {
+  margin: 0 0 12px;
+}

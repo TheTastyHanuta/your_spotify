@@ -3,6 +3,12 @@ import { Link, Navigate, useParams } from "react-router-dom";
 
 import AddToPlaylist from "../../components/AddToPlaylist";
 import ListPage, { NB_ALL, useParamTab } from "../../components/ListPage";
+import {
+  oldNewNote,
+  oldNewRow,
+  RELEASE_TAB_VALUES,
+  ReleaseList,
+} from "../../components/ReleaseRows";
 import { api } from "../../services/apis/api";
 import { DateFormatter } from "../../services/date";
 import { phaseWeeks, phaseWhen } from "../../services/hooked";
@@ -29,6 +35,9 @@ import {
   newSongInfo,
   newSongList,
   newTrackRow,
+  OLD_NEW_EMPTY,
+  OLD_NEW_INFO,
+  RELEASES_INFO,
 } from "./rows";
 
 // The full Discoveries lists behind "See all", at /discoveries/<list>
@@ -53,6 +62,10 @@ export default function DiscoveryList() {
       return <Navigate to="/discoveries/new-songs?tab=known" replace />;
     case "comebacks":
       return <Comebacks />;
+    case "released":
+      return <Released />;
+    case "old-new-to-you":
+      return <OldNewToYou />;
     case "hooked":
       return <HookedList />;
     // The list's old address, before hooked songs replaced it
@@ -265,6 +278,59 @@ function HookedSongs({ tabs }: { tabs: Tabs }) {
         meta: (
           <>
             {phaseWhen(item)} for {phaseWeeks(item)} · {plays(item.plays)}
+          </>
+        ),
+      })}
+    />
+  );
+}
+
+function Released() {
+  const { interval } = useSelector(selectRawIntervalDetail);
+  const [tab, setTab] = useParamTab("tab", RELEASE_TAB_VALUES, "songs");
+  const releases = useAPI(
+    api.getReleases,
+    interval.start,
+    interval.end,
+    NB_ALL,
+  );
+  return (
+    <ReleaseList
+      title="Released in this period"
+      back={back}
+      info={RELEASES_INFO}
+      releases={releases}
+      tab={tab}
+      onTab={setTab}
+      when="in this period"
+    />
+  );
+}
+
+function OldNewToYou() {
+  const { interval } = useSelector(selectRawIntervalDetail);
+  const items = useAPI(
+    api.getOldNewToYou,
+    interval.start,
+    interval.end,
+    NB_ALL,
+  );
+  return (
+    <ListPage
+      title="Old to the world, new to you"
+      back={back}
+      items={items}
+      info={OLD_NEW_INFO}
+      count={(n) => plural(n, "song")}
+      empty={OLD_NEW_EMPTY}
+      row={oldNewRow}
+      lead={(item) => ({
+        images: item.track.full_album.images,
+        name: <Link to={`/song/${item.track.id}`}>{item.track.name}</Link>,
+        nameText: item.track.name,
+        meta: (
+          <>
+            {oldNewNote(item)} · {plays(item.plays)}
           </>
         ),
       })}

@@ -10,6 +10,7 @@ import Text from "../../components/Text";
 import { api } from "../../services/apis/api";
 import { useAPI } from "../../services/hooks/hooks";
 import Eras, { dates, ongoing, shortMonth } from "./Eras";
+import Fastest from "./Fastest";
 import Hooks from "./Hooks";
 import Loyal from "./Loyal";
 import {
@@ -136,6 +137,7 @@ export default function Story() {
         </div>
         <Hooks />
         <Loyal />
+        <Fastest />
       </div>
     </div>
   );
