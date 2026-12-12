@@ -90,6 +90,16 @@
   font-weight: 500 !important;
 }
 
+/* Opens the year's songs and albums, styled like the row's other links */
+.yearNumber a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.yearNumber a:hover {
+  text-decoration: underline;
+}
+
 .yearTrack {
   display: flex;
   flex-direction: column;

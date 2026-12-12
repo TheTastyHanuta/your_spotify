@@ -38,6 +38,12 @@ export const newSongEmpty = (tab: string) =>
     ? "No new songs by artists you knew in this period."
     : "No new songs by new artists in this period.";
 
+export const RELEASES_INFO =
+  "Songs, albums and singles released in this period that you played in it, most played first. A song counts from its earliest version, often the single. Day one: first played on the release day";
+export const OLD_NEW_INFO =
+  "Songs you heard for the first time in this period that came out in a year at least 5 years before the one you first heard them";
+export const OLD_NEW_EMPTY = "No old song was new to you in this period.";
+
 type NewArtist = DiscoveriesResponse[number];
 type NewTrack = DiscoveryOverviewResponse["knownArtistTracks"][number];
 type Comeback = DiscoveryOverviewResponse["comebacks"][number];

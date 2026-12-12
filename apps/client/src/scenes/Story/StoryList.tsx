@@ -12,6 +12,10 @@ import { makeHookedRow } from "../Discoveries/rows";
 import {
   DEFAULT_SINCE,
   forgottenArtistRow,
+  FASTEST_EMPTY,
+  FASTEST_INFO,
+  fastestNote,
+  fastestRow,
   forgottenEmpty,
   forgottenTrackRow,
   KIND_TABS,
@@ -45,6 +49,8 @@ export default function StoryList() {
       return <LoyalList />;
     case "hooks":
       return <HooksList />;
+    case "fastest":
+      return <FastestList />;
     default:
       return <Navigate to="/story" replace />;
   }
@@ -184,6 +190,29 @@ function HooksList() {
             <span className="num">{item.plays.toLocaleString()}</span> plays
           </>
         ),
+      })}
+    />
+  );
+}
+
+function FastestList() {
+  const fastest = useAPI(api.getFastestArtists, NB_ALL);
+  return (
+    <ListPage
+      title="Fastest on"
+      back={back}
+      items={fastest}
+      info={FASTEST_INFO}
+      count={(n) => plural(n, "artist")}
+      empty={FASTEST_EMPTY}
+      row={fastestRow}
+      hideInterval
+      lead={(item) => ({
+        images: item.artist.images,
+        round: true,
+        name: <Link to={`/artist/${item.artist.id}`}>{item.artist.name}</Link>,
+        nameText: item.artist.name,
+        meta: fastestNote(item),
       })}
     />
   );

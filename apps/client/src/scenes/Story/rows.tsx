@@ -6,7 +6,11 @@ import InlineArtist from "../../components/InlineArtist";
 import InlineTrack from "../../components/InlineTrack";
 import ItemRow, { ArtistNames } from "../../components/ItemRow";
 import Text from "../../components/Text";
-import { ForgottenResponse, LoyalResponse } from "../../services/apis/api";
+import {
+  FastestArtist,
+  ForgottenResponse,
+  LoyalResponse,
+} from "../../services/apis/api";
 import { DateFormatter } from "../../services/date";
 import { EMPTY, heat } from "../../services/heatmap";
 import { selectUser } from "../../services/redux/modules/user/selector";
@@ -164,3 +168,28 @@ export const loyalArtistRow =
       right={strip(item)}
     />
   );
+
+export const FASTEST_INFO =
+  "Artists whose releases you play soonest: the median days from a release to your first play of it, over their albums and singles with a known release day that came out after your history starts. At least 3 releases, compilations left out";
+export const FASTEST_EMPTY = "Not enough releases yet.";
+
+// "Median 2 days · 9 releases · 4 on day one"
+export const fastestNote = (item: FastestArtist) =>
+  [
+    item.medianDays === 0
+      ? "Median day one"
+      : `Median ${plural(item.medianDays, "day")}`,
+    plural(item.releases, "release"),
+    ...(item.dayOne > 0 ? [`${item.dayOne.toLocaleString()} on day one`] : []),
+  ].join(" · ");
+
+export const fastestRow = (item: FastestArtist, index: number) => (
+  <ItemRow
+    key={item.artist.id}
+    rank={index + 1}
+    image={item.artist.images}
+    round
+    title={<InlineArtist artist={item.artist} size="normal" />}
+    subtitle={fastestNote(item)}
+  />
+);

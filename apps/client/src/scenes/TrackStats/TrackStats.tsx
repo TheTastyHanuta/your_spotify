@@ -10,6 +10,7 @@ import ItemTimeline, {
 } from "../../components/ItemTimeline";
 import { NB_SHOWN, seeAll } from "../../components/ListPage";
 import PageHero from "../../components/PageHero";
+import { releasedText } from "../../components/ReleaseRows";
 import Section from "../../components/Section";
 import StatStrip from "../../components/StatStrip";
 import Text from "../../components/Text";
@@ -69,6 +70,18 @@ export default function TrackStats({ trackId, stats }: TrackStatsProps) {
             <Link to={`/album/${stats.album.id}`}>{stats.album.name}</Link>
             {" · "}
             <span className="num">{msToDuration(stats.track.duration_ms)}</span>
+            {stats.release && (
+              <>
+                {" · "}
+                {/* The single can be older than the album shown here */}
+                {releasedText(
+                  stats.release,
+                  stats.release.date === stats.album.release_date
+                    ? "Released"
+                    : "First released",
+                )}
+              </>
+            )}
           </>
         }
       />

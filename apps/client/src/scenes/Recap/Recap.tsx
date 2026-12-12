@@ -20,6 +20,11 @@ import InlineTrack from "../../components/InlineTrack";
 import ItemRow, { ArtistNames, RowsSkeleton } from "../../components/ItemRow";
 import { NB_SHOWN, seeAll } from "../../components/ListPage";
 import PageHero from "../../components/PageHero";
+import {
+  releaseAlbumRow,
+  releaseEmpty,
+  releaseSongRow,
+} from "../../components/ReleaseRows";
 import Section, { ChartSkeleton } from "../../components/Section";
 import StatStrip, {
   formatDelta,
@@ -144,6 +149,15 @@ export default function Recap() {
     NB_SHOWN + 1,
   );
   const taste = useAPI(api.getTaste, start, end);
+  // The whole year's releases, even while the year is still running
+  const releases = useAPI(
+    api.getReleases,
+    start,
+    end,
+    NB_SHOWN + 1,
+    `${year}-01-01`,
+    `${year}-12-31`,
+  );
   const genres = useAPI(api.getGenres, start, end, 1);
 
   const topArtist = artists?.[0];
@@ -482,6 +496,23 @@ export default function Recap() {
           : ["."]),
       ]);
     }
+    const topRelease = releases?.songs[0];
+    if (topRelease) {
+      const { firstWeek } = releases.counts;
+      second.push([
+        `Your top song released in ${year} was `,
+        { name: topRelease.track.name },
+        ...(firstWeek > 0
+          ? [
+              ", and you played ",
+              { num: firstWeek.toLocaleString() },
+              firstWeek === 1
+                ? " release in its first week."
+                : " releases in their first week.",
+            ]
+          : ["."]),
+      ]);
+    }
     if (longest && longest.days > 1) {
       second.push([
         "Your longest streak ran for ",
@@ -764,7 +795,7 @@ export default function Recap() {
               </Section>
             </div>
           )}
-        <div className={clsx("ruled-columns", s.work)}>
+        <div className={clsx("ruled-columns", s.work, s.even)}>
           <Section
             title="Best discoveries"
             info={discoveryInfo(discoveryTab)}
@@ -827,6 +858,53 @@ export default function Recap() {
               ) : (
                 <Text size="normal" greyed>
                   You didn't dive into an artist this year.
+                </Text>
+              )
+            ) : (
+              <RowsSkeleton />
+            )}
+          </Section>
+        </div>
+        <div className={clsx("ruled-columns", s.work, s.even)}>
+          <Section
+            title={`Songs released in ${year}`}
+            info={`Songs released in ${year} that you played this year, most played first. A song counts from its earliest version, often the single.`}
+            link={seeAll(
+              releases?.songs,
+              `/recap/releases?year=${year}&tab=songs`,
+            )}>
+            {releases ? (
+              releases.songs.length > 0 ? (
+                releases.songs.slice(0, NB_SHOWN).map(releaseSongRow)
+              ) : (
+                <Text size="normal" greyed>
+                  {releaseEmpty("songs", `in ${year}`)}
+                </Text>
+              )
+            ) : (
+              <RowsSkeleton />
+            )}
+          </Section>
+          <Section
+            title={`Albums released in ${year}`}
+            info={`Albums and singles released in ${year} that you played this year, most played first. Day one: first played on the release day`}
+            link={seeAll(
+              releases?.albums,
+              `/recap/releases?year=${year}&tab=albums`,
+            )}>
+            {releases && releases.counts.releases > 0 && (
+              <Text element="p" size="normal" greyed className={s.note}>
+                {withNums(
+                  `${releases.counts.dayOne.toLocaleString()} on day one · ${releases.counts.firstWeek.toLocaleString()} in the first week`,
+                )}
+              </Text>
+            )}
+            {releases ? (
+              releases.albums.length > 0 ? (
+                releases.albums.slice(0, NB_SHOWN).map(releaseAlbumRow)
+              ) : (
+                <Text size="normal" greyed>
+                  {releaseEmpty("albums", `in ${year}`)}
                 </Text>
               )
             ) : (

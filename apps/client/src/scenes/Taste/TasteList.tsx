@@ -1,8 +1,9 @@
 import { useMemo } from "react";
 import { useSelector } from "react-redux";
-import { Link, Navigate, useParams } from "react-router-dom";
+import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
 
-import ListPage, { NB_ALL } from "../../components/ListPage";
+import ListPage, { NB_ALL, useParamTab } from "../../components/ListPage";
+import { RELEASE_TAB_VALUES, ReleaseList } from "../../components/ReleaseRows";
 import { api } from "../../services/apis/api";
 import { useAPI } from "../../services/hooks/hooks";
 import { selectRawIntervalDetail } from "../../services/redux/modules/user/selector";
@@ -28,6 +29,8 @@ export default function TasteList() {
       return <Genres />;
     case "release-years":
       return <ReleaseYears />;
+    case "released":
+      return <Released />;
     default:
       return <Navigate to="/taste" replace />;
   }
@@ -105,6 +108,42 @@ function ReleaseYears() {
           </>
         ),
       })}
+    />
+  );
+}
+
+// The songs and albums of one release year played in the period, from a
+// release year row; anything but a year goes back to Taste before a request
+function Released() {
+  const [params] = useSearchParams();
+  const year = params.get("year") ?? "";
+  return /^\d{4}$/.test(year) ? (
+    <ReleasedIn year={year} />
+  ) : (
+    <Navigate to="/taste" replace />
+  );
+}
+
+function ReleasedIn({ year }: { year: string }) {
+  const { interval } = useSelector(selectRawIntervalDetail);
+  const [tab, setTab] = useParamTab("tab", RELEASE_TAB_VALUES, "songs");
+  const releases = useAPI(
+    api.getReleases,
+    interval.start,
+    interval.end,
+    NB_ALL,
+    `${year}-01-01`,
+    `${year}-12-31`,
+  );
+  return (
+    <ReleaseList
+      title={`Released in ${year}`}
+      back={back}
+      info={`Songs, albums and singles released in ${year} that you played in this period, most played first. A song counts from its earliest version, often the single.`}
+      releases={releases}
+      tab={tab}
+      onTab={setTab}
+      when={`in ${year}`}
     />
   );
 }

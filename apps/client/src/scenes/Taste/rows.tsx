@@ -106,7 +106,7 @@ export const genreRow = (genres: GenresResponse) => (genre: Genre) => {
 };
 
 export const TOP_YEARS_INFO =
-  "The number is all your plays of songs released that year; the song is that year's most played.";
+  "The number is all your plays of songs released that year; the song is that year's most played. A song counts from its earliest version, often the single. Click a year for all its songs and albums.";
 
 export const byPlays = (years: Year[]) =>
   [...years].sort((a, b) => b.plays - a.plays);
@@ -115,8 +115,13 @@ export const yearRow = (year: Year) => {
   const track = year.top.track;
   return (
     <div key={year.year} className={s.year}>
+      {/* Only the year links: the row already holds song and artist links */}
       <Text size="normal" className={clsx("num", s.yearNumber)}>
-        {year.year}
+        <Link
+          to={`/taste/released?year=${year.year}`}
+          title={`Songs and albums released in ${year.year}`}>
+          {year.year}
+        </Link>
       </Text>
       {track ? (
         <>

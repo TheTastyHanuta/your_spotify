@@ -3,6 +3,7 @@ import { expect, test } from "vitest";
 import {
   computeStreaks,
   mergeDaysIntoWeeks,
+  releaseYearsByStep,
   topOfPeriod,
   topOfSteps,
 } from "./insights";
@@ -142,5 +143,31 @@ test("weeks run over the end of the year", () => {
       plays: 2,
       artists: [{ id: "a", plays: 2 }],
     },
+  ]);
+});
+
+test("release years combine plays across albums and keep steps with unknown dates", () => {
+  const rows = [
+    { _id: { step: { year: 2024 }, track: "a", album: "x" }, plays: 2 },
+    { _id: { step: { year: 2024 }, track: "a", album: "y" }, plays: 3 },
+    { _id: { step: { year: 2024 }, track: "b", album: "x" }, plays: 1 },
+    { _id: { step: { year: 2025 }, track: "c", album: "z" }, plays: 4 },
+  ];
+  const stored = new Map([["a", "2020-03"]]);
+  const albums = new Map([["x", { release_date: "1998" }]]);
+  const years = [
+    { year: 1998, plays: 1 },
+    { year: 2020, plays: 5 },
+  ];
+  expect(releaseYearsByStep(rows, stored, albums)).toStrictEqual([
+    { _id: { year: 2024 }, years },
+    { _id: { year: 2025 }, years: [] },
+  ]);
+  const all = rows.map(({ _id, plays }) => ({
+    _id: { ..._id, step: null },
+    plays,
+  }));
+  expect(releaseYearsByStep(all, stored, albums)).toStrictEqual([
+    { _id: null, years },
   ]);
 });

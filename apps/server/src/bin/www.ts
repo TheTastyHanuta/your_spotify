@@ -2,6 +2,7 @@ import http from "http";
 
 import { app } from "../app";
 import { checkBlacklistConsistency, connect } from "../database";
+import { releaseDatesLoop } from "../database/queries/releaseDates";
 import { getStoredSpotifyBlock } from "../database/queries/spotifyUsage";
 import { dbLoop } from "../spotify/looper";
 import { spotifyHttpClientFactory } from "../tools/apis/queuedHttpClient.providers";
@@ -70,6 +71,7 @@ export function startServer() {
       checkBlacklistConsistency().catch(logger.error);
       genresLoop().catch(logger.error);
       isrcLoop().catch(logger.error);
+      releaseDatesLoop().catch(logger.error);
       const domain = get("CLIENT_ENDPOINT");
       if (domain.toLowerCase().includes("spotify")) {
         logger.warn(
