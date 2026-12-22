@@ -90,9 +90,7 @@ export default function AccountMenu({
         onClose={close}
         anchorOrigin={{ vertical: "top", horizontal: "left" }}
         transformOrigin={{ vertical: "bottom", horizontal: "left" }}>
-        {!user.isGuest && (
-          <MenuItem onClick={() => go("/settings/account")}>Settings</MenuItem>
-        )}
+        <MenuItem onClick={() => go("/settings/account")}>Settings</MenuItem>
         {!user.isGuest &&
           (user.publicToken ? (
             <CopyToClipboard text={toCopy} onCopy={onCopy}>

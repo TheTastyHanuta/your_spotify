@@ -8,6 +8,7 @@ import {
   checkLogged,
   deletePublicToken,
   generateNewPublicToken,
+  setAtmosphere,
   setDarkMode,
 } from "./thunk";
 import { ReduxIntervalDetail, User } from "./types";
@@ -82,6 +83,13 @@ export default createReducer(initialState, (builder) => {
       return;
     }
     state.user.settings.darkMode = arg;
+  });
+
+  builder.addCase(setAtmosphere.pending, (state, { meta: { arg } }) => {
+    if (!state.user) {
+      return;
+    }
+    state.user.settings.atmosphere = arg;
   });
 
   builder.addCase(setAdmin.fulfilled, (state, { meta: { arg } }) => {

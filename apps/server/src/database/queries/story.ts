@@ -1,6 +1,6 @@
 import { DAY_MS, dayIn } from "../../tools/date";
 import { genresOf } from "../../tools/genres";
-import { ArtistModel, InfosModel } from "../Models";
+import { AlbumModel, ArtistModel, InfosModel, TrackModel } from "../Models";
 import { User } from "../schemas/user";
 import { allListens, findArtists, findTracks, keepOrder } from "./discoveries";
 import { getTimezone } from "./statsTools";
@@ -307,6 +307,30 @@ export const getEras = async (user: User) => {
       return { ...era, genre: key, artists };
     }),
   };
+};
+
+// Also runs in MongoDB, so only syntax both engines know
+export const CHRISTMAS =
+  /christmas|\bx-?mas\b|weihnacht|navidad|joyeux no[eë]l|buon natale|jingle bell|let it snow|winter wonderland|sleigh ride|mistletoe|silent night|stille nacht|\bsanta (claus|baby|tell me)\b/i;
+
+const CHRISTMAS_DAYS = 7;
+
+// Whether a song or album played in the last days is Christmas music, by name
+export const playedChristmasMusic = async (user: User) => {
+  const recent = {
+    owner: user._id,
+    blacklistedBy: { $exists: false },
+    played_at: { $gt: new Date(Date.now() - CHRISTMAS_DAYS * DAY_MS) },
+  };
+  const [tracks, albums] = await Promise.all([
+    InfosModel.distinct("id", recent),
+    InfosModel.distinct("albumId", recent),
+  ]);
+  const found = await Promise.all([
+    TrackModel.exists({ id: { $in: tracks }, name: CHRISTMAS }),
+    AlbumModel.exists({ id: { $in: albums }, name: CHRISTMAS }),
+  ]);
+  return found.some(Boolean);
 };
 
 // Today's month and day in earlier years: each year's plays and its most

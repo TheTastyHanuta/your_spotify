@@ -1,6 +1,7 @@
 import { createSelector } from "@reduxjs/toolkit";
 
 import { RootState } from "../..";
+import { isSnowing } from "../../../atmosphere";
 import {
   getPresetDates,
   getRawIntervalDetail,
@@ -54,6 +55,15 @@ export const selectIsPublic = createSelector(selectPublicToken, (token) =>
 export const selectDarkMode = createSelector(
   selectUser,
   (user) => user?.settings.darkMode ?? "follow",
+);
+export const selectAtmosphere = createSelector(
+  selectUser,
+  (user) => user?.settings.atmosphere ?? "snow",
+);
+export const selectSnowing = createSelector(
+  selectUser,
+  selectAtmosphere,
+  (user, atmosphere) => isSnowing(atmosphere, user?.christmasMusic),
 );
 export const selectTimezone = createSelector(
   selectUser,

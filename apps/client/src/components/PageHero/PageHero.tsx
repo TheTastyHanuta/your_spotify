@@ -8,10 +8,18 @@ import {
 } from "../../services/hooks/useCoverColor";
 import { IntervalDetail } from "../../services/intervals";
 import { setDataInterval } from "../../services/redux/modules/user/reducer";
-import { selectIntervalDetail } from "../../services/redux/modules/user/selector";
+import {
+  selectAtmosphere,
+  selectIntervalDetail,
+  selectSnowing,
+} from "../../services/redux/modules/user/selector";
 import { intervalDetailToRedux } from "../../services/redux/modules/user/utils";
 import { useAppDispatch } from "../../services/redux/tools";
+import { PartOfDay } from "../../services/traits";
 import { SpotifyImage } from "../../services/types";
+import Sky from "../Atmosphere/Sky";
+import Snow from "../Atmosphere/Snow";
+import SnowCap from "../Atmosphere/SnowCap";
 import IdealImage from "../IdealImage";
 import { IntervalSelector } from "../IntervalSelector";
 import StatusStrip from "../StatusStrip";
@@ -39,6 +47,8 @@ interface PageHeroProps {
   empty?: ReactNode;
   // Shorter header for utility pages like Settings
   compact?: boolean;
+  // The part of the day the page is about, shown as a sky
+  sky?: PartOfDay["key"];
 }
 
 export default function PageHero({
@@ -54,9 +64,12 @@ export default function PageHero({
   actions,
   empty,
   compact,
+  sky,
 }: PageHeroProps) {
   const dispatch = useAppDispatch();
   const intervalDetail = useSelector(selectIntervalDetail);
+  const atmosphere = useSelector(selectAtmosphere);
+  const snowing = useSelector(selectSnowing);
 
   // Spotify lists images largest first; the smallest is enough for a colour
   const smallest = images?.length ? images[images.length - 1]?.url : undefined;
@@ -66,9 +79,26 @@ export default function PageHero({
     dispatch(setDataInterval(intervalDetailToRedux(newInterval)));
   };
 
+  const coverClass = clsx(s.cover, round && s.round);
+  const cover = images?.length ? (
+    <IdealImage
+      images={images}
+      size={compact ? 56 : round ? 150 : 112}
+      className={s.image}
+      alt=""
+    />
+  ) : (
+    // The name's initial, like the account avatar
+    <div className={s.nocover} aria-hidden>
+      {nameText?.[0]?.toUpperCase()}
+    </div>
+  );
+
   return (
     <>
       <header className={clsx(s.root, compact && s.compact, "page-hero")}>
+        {sky && atmosphere !== "off" && <Sky key={sky} part={sky} />}
+        {snowing && <Snow />}
         <div className={s.titlerow}>
           {crumb && <div className={s.crumb}>{crumb}</div>}
           {title && <h1 className={s.title}>{title}</h1>}
@@ -86,26 +116,20 @@ export default function PageHero({
           empty && <p className={s.empty}>{empty}</p>
         ) : (
           <div className={s.lead}>
-            {images?.length ? (
-              <IdealImage
-                images={images}
-                size={compact ? 56 : round ? 150 : 112}
-                className={clsx(s.cover, round && s.round)}
-                alt=""
-              />
+            {snowing ? (
+              <SnowCap round={round} className={coverClass}>
+                {cover}
+              </SnowCap>
             ) : (
-              // The name's initial, like the account avatar
-              <div
-                className={clsx(s.cover, s.nocover, round && s.round)}
-                aria-hidden>
-                {nameText?.[0]?.toUpperCase()}
-              </div>
+              <div className={coverClass}>{cover}</div>
             )}
             <div className={s.texts}>
               <div className={s.name} title={nameText}>
                 {name}
               </div>
-              {meta && <div className={s.meta}>{meta}</div>}
+              {meta && (
+                <div className={clsx(s.meta, sky && s.short)}>{meta}</div>
+              )}
             </div>
             {aside && <div className={s.aside}>{aside}</div>}
           </div>

@@ -1,6 +1,7 @@
 import { Schema, Types } from "mongoose";
 
 export type DarkModeType = "follow" | "dark" | "light";
+export type AtmosphereType = "off" | "auto" | "snow";
 
 export interface User {
   _id: Types.ObjectId;
@@ -18,6 +19,7 @@ export interface User {
     nbElements: number;
     metricUsed: "number" | "duration";
     darkMode: DarkModeType;
+    atmosphere: AtmosphereType;
     timezone: string | undefined;
     dateFormat: string;
     // 0 is Sunday, 1 is Monday
@@ -52,6 +54,11 @@ export const UserSchema = new Schema<User>(
         type: String,
         enum: ["follow", "dark", "light"],
         default: "follow",
+      },
+      atmosphere: {
+        type: String,
+        enum: ["off", "auto", "snow"],
+        default: "snow",
       },
       blacklistedArtists: [{ type: String }],
       timezone: { type: String, default: undefined, required: false },

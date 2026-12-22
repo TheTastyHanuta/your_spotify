@@ -13,6 +13,7 @@ import {
   setUserPublicToken,
   storeInUser,
 } from "../database";
+import { playedChristmasMusic } from "../database/queries/story";
 import { GithubAPI } from "../tools/apis/githubApi";
 import { spotifyHttpClientFactory } from "../tools/apis/queuedHttpClient.providers";
 import { getWithDefault } from "../tools/env";
@@ -48,6 +49,7 @@ const settingsSchema = z.object({
   ),
   metricUsed: z.enum(["number", "duration"]).optional(),
   darkMode: z.enum(["follow", "dark", "light"]).optional(),
+  atmosphere: z.enum(["off", "auto", "snow"]).optional(),
   timezone: z
     .string()
     .nullable()
@@ -81,6 +83,7 @@ router.get("/me", optionalLoggedOrGuest, async (req, res) => {
       spotifyBlock: (req as LoggedRequest).isGuest
         ? null
         : spotifyHttpClientFactory.rateLimit,
+      christmasMusic: await playedChristmasMusic(user),
     });
     return;
   }

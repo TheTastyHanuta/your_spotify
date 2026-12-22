@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { findEras } from "./story";
+import { CHRISTMAS, findEras } from "./story";
 
 // One month per entry from 2024-01: the plays per artist, and all plays
 type Month = { plays: Record<string, number>; total: number };
@@ -72,3 +72,21 @@ test("a month the leader of the months around it was not played in is not its ow
     eras([led(), led(), led(), led({ c: 5 })]).map((e) => e.to),
   ).toStrictEqual(["2024-03"]);
 });
+
+test.each([
+  "Last Christmas",
+  "Merry Xmas Everybody",
+  "In der Weihnachtsbäckerei",
+  "Feliz Navidad",
+  "Jingle Bells",
+  "Santa Tell Me",
+])("%s is Christmas music", (name) => {
+  expect(name).toMatch(CHRISTMAS);
+});
+
+test.each(["Santa Monica", "Snow (Hey Oh)", "Max Mason", "Noel's Lament"])(
+  "%s is not Christmas music",
+  (name) => {
+    expect(name).not.toMatch(CHRISTMAS);
+  },
+);

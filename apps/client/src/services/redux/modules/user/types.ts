@@ -1,6 +1,8 @@
 import { Interval } from "../../../intervals";
 
 export type DarkModeType = "light" | "dark" | "follow";
+// auto: a sky on Habits, and snow while Christmas music was played lately
+export type AtmosphereType = "off" | "auto" | "snow";
 export interface User {
   username: string;
   admin: boolean;
@@ -14,6 +16,8 @@ export interface User {
   spotifyReauthRequired?: boolean;
   // Not from the account: the Spotify ban in force on the server, from /me
   spotifyBlock?: { until: string; kind: "ban" | "quota" } | null;
+  // Not from the account either: played in the last week, from /me
+  christmasMusic?: boolean;
   tracks: string[];
   settings: {
     historyLine: boolean;
@@ -21,6 +25,7 @@ export interface User {
     nbElements: number;
     metricUsed: "number" | "duration";
     darkMode: DarkModeType;
+    atmosphere?: AtmosphereType;
     timezone: string | null | undefined;
     dateFormat: string;
     // 0 is Sunday, 1 is Monday. Missing on accounts that never changed it
