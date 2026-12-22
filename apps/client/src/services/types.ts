@@ -117,11 +117,12 @@ export interface DateId {
 export interface SpotifyMe {
   country: string;
   display_name: string;
-  email: string;
+  // Spotify leaves these two out for some apps
+  email?: string;
   href: string;
   id: string;
   images: SpotifyImage[];
-  product: string;
+  product?: string;
   type: string;
   uri: string;
 }
