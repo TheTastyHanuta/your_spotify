@@ -17,6 +17,7 @@ import { playedChristmasMusic } from "../database/queries/story";
 import { GithubAPI } from "../tools/apis/githubApi";
 import { spotifyHttpClientFactory } from "../tools/apis/queuedHttpClient.providers";
 import { getWithDefault } from "../tools/env";
+import { guestUserOf } from "../tools/guestUser";
 import {
   admin,
   isLoggedOrGuest,
@@ -76,15 +77,16 @@ router.post("/settings", logged, async (req, res) => {
 router.get("/me", optionalLoggedOrGuest, async (req, res) => {
   const { user } = req as OptionalLoggedRequest;
   if (user) {
-    res.status(200).send({
-      status: true,
-      user,
-      // Share-link guests only see the owner's stats
-      spotifyBlock: (req as LoggedRequest).isGuest
-        ? null
-        : spotifyHttpClientFactory.rateLimit,
-      christmasMusic: await playedChristmasMusic(user),
-    });
+    // Share-link guests only see the owner's stats
+    const { isGuest } = req as LoggedRequest;
+    res
+      .status(200)
+      .send({
+        status: true,
+        user: isGuest ? guestUserOf(user) : user,
+        spotifyBlock: isGuest ? null : spotifyHttpClientFactory.rateLimit,
+        christmasMusic: await playedChristmasMusic(user),
+      });
     return;
   }
   res.status(200).send({ status: false });
