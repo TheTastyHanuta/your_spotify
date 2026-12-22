@@ -49,7 +49,7 @@ export const PARTS_OF_DAY = [
     to: 5,
   },
 ] as const;
-type PartOfDay = (typeof PARTS_OF_DAY)[number];
+export type PartOfDay = (typeof PARTS_OF_DAY)[number];
 
 export const inPart = (hour: number, { from, to }: PartOfDay) =>
   from < to ? hour >= from && hour < to : hour >= from || hour < to;

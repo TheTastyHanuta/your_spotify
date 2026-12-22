@@ -4,7 +4,7 @@ import { resetPresetDates } from "../../../intervals";
 import { myAsyncThunk } from "../../tools";
 import { alertMessage } from "../message/reducer";
 import { selectIsPublic } from "./selector";
-import { DarkModeType, User } from "./types";
+import { AtmosphereType, DarkModeType, User } from "./types";
 
 export const checkLogged = myAsyncThunk<User | null, void>(
   "@user/checklogged",
@@ -19,7 +19,11 @@ export const checkLogged = myAsyncThunk<User | null, void>(
         }
         WeekStart.set(data.user.settings.weekStartsOn);
         resetPresetDates();
-        return { ...data.user, spotifyBlock: data.spotifyBlock };
+        return {
+          ...data.user,
+          spotifyBlock: data.spotifyBlock,
+          christmasMusic: data.christmasMusic,
+        };
       } else {
         return null;
       }
@@ -107,6 +111,28 @@ export const setDarkMode = myAsyncThunk<void, DarkModeType>(
         alertMessage({
           level: "error",
           message: "Could not sync the dark mode to your profile",
+        }),
+      );
+      throw e;
+    }
+  },
+);
+
+export const setAtmosphere = myAsyncThunk<void, AtmosphereType>(
+  "@user/set-atmosphere",
+  async (payload, tapi) => {
+    const isPublic = selectIsPublic(tapi.getState());
+
+    try {
+      if (!isPublic) {
+        await api.setSetting("atmosphere", payload);
+      }
+    } catch (e) {
+      console.error(e);
+      tapi.dispatch(
+        alertMessage({
+          level: "error",
+          message: "Could not sync the atmosphere to your profile",
         }),
       );
       throw e;

@@ -1,0 +1,570 @@
+/* Only transform and opacity move here, so the browser animates the finished
+   layers without running script or painting again. content-visibility skips
+   them while they are scrolled away. */
+.layer {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  container-type: inline-size;
+  content-visibility: auto;
+}
+
+.layer > * {
+  position: absolute;
+}
+
+/* Snow */
+
+.snow {
+  mask-image: linear-gradient(#000 66%, transparent);
+}
+
+.sway {
+  inset: 0 -20px;
+  animation: sway 6s ease-in-out infinite alternate;
+}
+
+.near {
+  opacity: 0.9;
+}
+
+.middle {
+  opacity: 0.6;
+  animation-duration: 8s;
+}
+
+.far {
+  opacity: 0.42;
+  animation-duration: 10s;
+}
+
+:global(.light-vars) .middle,
+:global(.light-vars) .far {
+  opacity: 0.8;
+}
+
+.falling {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  height: 200%;
+  animation: fall 13s linear infinite;
+}
+
+@keyframes sway {
+  to {
+    transform: translateX(18px);
+  }
+}
+
+@keyframes fall {
+  to {
+    transform: translateY(50%);
+  }
+}
+
+/* Snow on a cover */
+
+.cap {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.back,
+.front {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  animation: 60s ease-out var(--settled) both;
+}
+
+/* Grows out from behind the cover */
+.back {
+  animation-name: rise;
+}
+
+.round .back {
+  animation-name: swell;
+}
+
+/* Slides in over the edge. The clip hides what is still outside the cover,
+   where the snow behind it shows. */
+.over {
+  clip-path: inset(-0.5% 0 0 round var(--radius-s));
+}
+
+.over.round {
+  clip-path: circle(51%);
+}
+
+.front {
+  animation-name: hang;
+}
+
+.round .front {
+  animation-name: close-in;
+}
+
+.shade {
+  fill: color-mix(in oklch, var(--tint) 45%, #fff);
+  transform: translateY(1px);
+}
+
+.sliding {
+  animation: slide 650ms cubic-bezier(0.5, 0, 0.9, 0.5) both;
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(9%);
+  }
+}
+
+@keyframes swell {
+  from {
+    transform: scale(0.88);
+  }
+}
+
+@keyframes hang {
+  /* Once the snow behind has cleared the whole edge */
+  0%,
+  50% {
+    transform: translateY(-11%);
+  }
+}
+
+@keyframes close-in {
+  0%,
+  25% {
+    transform: scale(1.14);
+  }
+}
+
+@keyframes slide {
+  to {
+    opacity: 0;
+    transform: translate(26px, 120px) rotate(16deg);
+  }
+}
+
+/* Skies. The sun and the moon stay below the period selector, and right of
+   the text on a wide page or above it on a narrow one (see the end). */
+
+.sun,
+.moon {
+  right: 16%;
+  border-radius: 50%;
+}
+
+.sun {
+  width: 74px;
+  height: 74px;
+  background: linear-gradient(
+    color-mix(in oklch, var(--tint) 38%, #fff),
+    color-mix(in oklch, var(--tint) 82%, #fff)
+  );
+}
+
+:global(.light-vars) .sun {
+  background: linear-gradient(
+    color-mix(in oklch, var(--tint) 15%, #fff),
+    color-mix(in oklch, var(--tint) 45%, #fff)
+  );
+}
+
+.glow {
+  /* Where the header ends in it, faded out by then */
+  --end: 62%;
+  inset: auto -10% -45% 20%;
+  height: 120%;
+  mask-image: linear-gradient(#000 35%, transparent var(--end));
+  background: radial-gradient(
+    closest-side,
+    color-mix(in oklch, var(--tint) 46%, transparent),
+    transparent
+  );
+  animation: breathe 9s ease-in-out infinite alternate;
+}
+
+@keyframes breathe {
+  from {
+    opacity: 0.6;
+  }
+}
+
+.morning .sun {
+  bottom: 22px;
+  animation: sunrise 14s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+:global(.light-vars) .morning .glow {
+  background: radial-gradient(
+    closest-side,
+    rgba(255, 255, 255, 0.85),
+    transparent
+  );
+}
+
+@keyframes sunrise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--rise, 70px));
+  }
+}
+
+.birds {
+  top: 66px;
+  left: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  opacity: 0.72;
+  animation: cross 45s linear infinite;
+}
+
+.birds path {
+  transform-box: fill-box;
+  transform-origin: 50% 60%;
+  animation: flap 550ms ease-in-out infinite alternate;
+}
+
+.birds path + path {
+  animation-duration: 470ms;
+}
+
+/* Out of sight for the second half */
+@keyframes cross {
+  from {
+    transform: translate(-50px, 34px);
+  }
+  55%,
+  to {
+    transform: translate(calc(100cqw + 40px), -34px);
+  }
+}
+
+@keyframes flap {
+  to {
+    transform: scaleY(0.35);
+  }
+}
+
+.afternoon .sun {
+  top: 98px;
+  opacity: 0.9;
+}
+
+.halo {
+  top: -15px;
+  right: calc(16% - 113px);
+  width: 300px;
+  height: 300px;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in oklch, var(--tint) 34%, transparent),
+    transparent
+  );
+  animation: breathe 9s ease-in-out infinite alternate;
+}
+
+:global(.light-vars) .halo {
+  background: radial-gradient(
+    closest-side,
+    rgba(255, 255, 255, 0.8),
+    transparent
+  );
+}
+
+.cloud {
+  --cloud: rgba(255, 255, 255, 0.17);
+  --size: 1;
+  top: 62px;
+  left: 0;
+  width: 250px;
+  height: 84px;
+  /* Where it stays when motion is reduced */
+  transform: translateX(72cqw) scale(var(--size));
+  background:
+    radial-gradient(closest-side, var(--cloud), transparent) 0 26px / 140px 58px
+      no-repeat,
+    radial-gradient(closest-side, var(--cloud), transparent) 60px 0 / 120px 78px
+      no-repeat,
+    radial-gradient(closest-side, var(--cloud), transparent) 110px 24px / 140px
+      58px no-repeat;
+  /* Negative delays: the clouds are already on their way */
+  animation: drift 110s linear -72s infinite;
+}
+
+:global(.light-vars) .cloud {
+  --cloud: rgba(255, 255, 255, 0.85);
+}
+
+.cloud:nth-last-child(2) {
+  --size: 0.7;
+  top: 120px;
+  animation-duration: 150s;
+  animation-delay: -62s;
+}
+
+.cloud:last-child {
+  --size: 0.55;
+  top: 22px;
+  animation-duration: 180s;
+  animation-delay: -150s;
+}
+
+@keyframes drift {
+  from {
+    transform: translateX(-260px) scale(var(--size));
+  }
+  to {
+    transform: translateX(calc(100cqw + 60px)) scale(var(--size));
+  }
+}
+
+.evening .glow {
+  --end: 70%;
+  inset: auto -14% -30% 34%;
+  height: 100%;
+}
+
+.evening .sun {
+  right: 14%;
+  bottom: 40px;
+  width: 104px;
+  height: 52px;
+  border-radius: 104px 104px 0 0;
+  opacity: 0.85;
+}
+
+:global(.light-vars) .evening .sun {
+  background: linear-gradient(
+    color-mix(in oklch, var(--tint) 35%, #fff),
+    color-mix(in oklch, var(--tint) 70%, #fff)
+  );
+}
+
+.horizon {
+  right: -6%;
+  bottom: 39px;
+  left: 60%;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in oklch, var(--tint) 75%, #fff),
+    transparent
+  );
+}
+
+.fireflies {
+  --fly:
+    color-mix(in oklch, var(--tint) 45%, #fff) 0 1.5px,
+    color-mix(in oklch, var(--tint) 30%, transparent) 2px, transparent 7px;
+  inset: 0;
+  background:
+    radial-gradient(circle at 47% 44%, var(--fly)),
+    radial-gradient(circle at 66% 71%, var(--fly)),
+    radial-gradient(circle at 91% 38%, var(--fly));
+  animation:
+    wander 13s ease-in-out infinite alternate,
+    blink 3.4s ease-in-out infinite alternate;
+}
+
+.fireflies:nth-last-child(2) {
+  background:
+    radial-gradient(circle at 55% 62%, var(--fly)),
+    radial-gradient(circle at 73% 33%, var(--fly)),
+    radial-gradient(circle at 96% 60%, var(--fly));
+  animation-duration: 17s, 4.3s;
+  animation-delay: -6s, -2s;
+}
+
+.fireflies:last-child {
+  background:
+    radial-gradient(circle at 38% 36%, var(--fly)),
+    radial-gradient(circle at 78% 52%, var(--fly)),
+    radial-gradient(circle at 60% 25%, var(--fly));
+  animation-duration: 20s, 2.7s;
+  animation-delay: -11s, -1s;
+}
+
+/* Lights don't show on a light sky */
+:global(.light-vars) .fireflies {
+  display: none;
+}
+
+@keyframes wander {
+  33% {
+    transform: translate(22px, -12px);
+  }
+  66% {
+    transform: translate(-8px, -20px);
+  }
+  to {
+    transform: translate(16px, 6px);
+  }
+}
+
+@keyframes blink {
+  from {
+    opacity: 0.05;
+  }
+  40% {
+    opacity: 0.2;
+  }
+}
+
+.moon {
+  top: 104px;
+  width: 58px;
+  height: 58px;
+  box-shadow: inset -13px -5px 0 0 color-mix(in oklch, var(--tint) 26%, #fff);
+  transform: rotate(14deg);
+}
+
+:global(.light-vars) .moon {
+  box-shadow: inset -13px -5px 0 0 color-mix(in oklch, var(--tint) 62%, #fff);
+}
+
+.stars {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  animation: twinkle 4.2s ease-in-out infinite alternate;
+}
+
+.stars:nth-child(2) {
+  animation-duration: 6.4s;
+  animation-delay: -2s;
+}
+
+.stars:nth-child(3) {
+  animation-duration: 9s;
+  animation-delay: -4s;
+}
+
+:global(.light-vars) .stars {
+  filter: opacity(0.55);
+}
+
+@keyframes twinkle {
+  from {
+    opacity: 0.25;
+  }
+}
+
+.shootingStar {
+  top: 18px;
+  left: 52%;
+  width: 110px;
+  height: 1.5px;
+  background: linear-gradient(90deg, transparent, currentColor);
+  opacity: 0;
+  animation: shoot 40s linear 6s infinite;
+}
+
+@keyframes shoot {
+  0% {
+    opacity: 0;
+    transform: rotate(16deg) translateX(-60px);
+  }
+  0.5% {
+    opacity: 1;
+  }
+  2%,
+  to {
+    opacity: 0;
+    transform: rotate(16deg) translateX(330px);
+  }
+}
+
+@container (max-width: 1010px) {
+  .sun,
+  .evening .sun,
+  .moon {
+    right: 12%;
+  }
+
+  /* Small enough to end above the text beside a phone-sized cover */
+  .morning .sun,
+  .afternoon .sun,
+  .moon {
+    top: 86px;
+    bottom: auto;
+    width: 54px;
+    height: 54px;
+    /* Fades in where it stays: the text is below */
+    --rise: 0px;
+  }
+
+  .halo {
+    top: -37px;
+    right: calc(12% - 123px);
+  }
+
+  .evening .sun {
+    top: 100px;
+    bottom: auto;
+    width: 80px;
+    height: 40px;
+  }
+
+  .horizon {
+    top: 140px;
+    bottom: auto;
+    left: 45%;
+  }
+
+  .glow,
+  .evening .glow {
+    --end: 80%;
+    inset: 10px -20% auto 30%;
+    height: 230px;
+  }
+}
+
+/* The period selector wraps below the title */
+@container (max-width: 389px) {
+  .morning .sun,
+  .afternoon .sun,
+  .moon {
+    top: 116px;
+  }
+
+  .halo {
+    top: -7px;
+  }
+
+  .evening .sun {
+    top: 130px;
+  }
+
+  .horizon {
+    top: 170px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .layer *,
+  .cap,
+  .cap * {
+    animation: none !important;
+  }
+
+  .snow,
+  .birds,
+  .shootingStar {
+    display: none;
+  }
+
+  .fireflies {
+    opacity: 0.45;
+  }
+}

@@ -103,13 +103,11 @@ export default function BottomBar() {
           )),
         ])}
         <Divider />
-        {!user.isGuest && (
-          <MenuItem
-            selected={pathname.startsWith("/settings")}
-            onClick={() => go("/settings/account")}>
-            Settings
-          </MenuItem>
-        )}
+        <MenuItem
+          selected={pathname.startsWith("/settings")}
+          onClick={() => go("/settings/account")}>
+          Settings
+        </MenuItem>
         {!user.isGuest &&
           (user.publicToken ? (
             <CopyToClipboard text={toCopy} onCopy={onCopy}>

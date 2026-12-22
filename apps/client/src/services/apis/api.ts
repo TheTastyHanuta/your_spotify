@@ -515,7 +515,12 @@ export const api = {
 
   me: () =>
     get<
-      | { status: true; user: User; spotifyBlock: SpotifyBlock | null }
+      | {
+          status: true;
+          user: User;
+          spotifyBlock: SpotifyBlock | null;
+          christmasMusic: boolean;
+        }
       | { status: false }
     >("/me"),
   sme: () => get<SpotifyMe>("/oauth/spotify/me"),

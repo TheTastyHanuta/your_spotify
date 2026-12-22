@@ -91,6 +91,7 @@ export default function Habits() {
       title="Habits"
       images={leadArtist?.images}
       round
+      sky={rhythm && leadPart?.part}
       name={rhythm?.title}
       nameText={rhythm?.title}
       meta={
