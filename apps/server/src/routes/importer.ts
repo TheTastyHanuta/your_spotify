@@ -18,6 +18,7 @@ import { ImporterStateType } from "../tools/importers/types";
 import { logger } from "../tools/logger";
 import { logged, notAlreadyImporting, validate } from "../tools/middleware";
 import { LoggedRequest } from "../tools/types";
+import { objectId } from "../tools/zod";
 
 export const router = Router();
 
@@ -83,7 +84,7 @@ router.post(
   importUploadedFiles("full-privacy"),
 );
 
-const retrySchema = z.object({ existingStateId: z.string() });
+const retrySchema = z.object({ existingStateId: objectId });
 
 router.post("/import/retry", logged, notAlreadyImporting, async (req, res) => {
   const { user } = req as LoggedRequest;
@@ -118,7 +119,7 @@ router.post("/import/retry", logged, notAlreadyImporting, async (req, res) => {
   ).catch(logger.error);
 });
 
-const cleanupImportSchema = z.object({ id: z.string() });
+const cleanupImportSchema = z.object({ id: objectId });
 
 router.delete("/import/clean/:id", logged, async (req, res) => {
   const { user } = req as LoggedRequest;

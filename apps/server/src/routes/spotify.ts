@@ -77,7 +77,7 @@ import {
 } from "../tools/middleware";
 import { uniq } from "../tools/misc";
 import { SpotifyRequest, LoggedRequest, Timesplit } from "../tools/types";
-import { toBoolean, toDate, toNumber } from "../tools/zod";
+import { spotifyId, toBoolean, toDate, toNumber } from "../tools/zod";
 
 export const router = Router();
 
@@ -473,7 +473,7 @@ router.get("/playlists", logged, withHttpClient, async (req, res) => {
 });
 
 const createPlaylistBase = z.object({
-  playlistId: z.string().optional(),
+  playlistId: spotifyId.optional(),
   name: z.string().optional(),
   sortKey: z.string().default("count"),
 });
