@@ -15,13 +15,15 @@ interface LineProps<
 > {
   data: D[];
   xFormat?: React.ComponentProps<typeof XAxis>["tickFormatter"];
+  // The axis goes from the first to the last one
+  yTicks: number[];
   yFormat?: React.ComponentProps<typeof YAxis>["tickFormatter"];
   customTooltip?: ContentType<any, any>;
 }
 
 export default function Line<
   D extends { x: number; y: number; dateWithPrecision: DateWithPrecision },
->({ data, xFormat, yFormat, customTooltip }: LineProps<D>) {
+>({ data, xFormat, yTicks, yFormat, customTooltip }: LineProps<D>) {
   return (
     <ResponsiveContainer width="100%" height="100%">
       <LineChart data={data}>
@@ -47,7 +49,9 @@ export default function Line<
         />
         <YAxis
           tickMargin={6}
-          domain={["dataMin", "dataMax"]}
+          domain={[yTicks[0]!, yTicks.at(-1)!]}
+          ticks={yTicks}
+          interval={0}
           tickFormatter={yFormat}
           width="auto"
         />

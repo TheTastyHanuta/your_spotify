@@ -248,6 +248,37 @@ export function formatHours(ms: number) {
   return `${Math.floor(minutes / 60).toLocaleString()}h ${minutes % 60}m`;
 }
 
+const TICK_MINUTES = [1, 2, 5, 10, 15, 30];
+
+// Where a time axis gets its labels: at most five round steps, the last one at
+// or above the highest value
+export function durationTicks(maxMs: number) {
+  const minutes = maxMs / 60_000;
+  let step = TICK_MINUTES.find((m) => m * 5 >= minutes);
+  // Then 1, 2, 5, 10, 20, 50… hours
+  for (let hours = 1; step === undefined; hours *= 10) {
+    step = [1, 2, 5]
+      .map((n) => n * hours * 60)
+      .find((candidate) => candidate * 5 >= minutes);
+  }
+  const count = Math.max(1, Math.ceil(minutes / step));
+  return Array.from({ length: count + 1 }, (_, i) => i * step * 60_000);
+}
+
+// "0", "30m", "2h", "2h 30m"
+export function formatDurationTick(ms: number) {
+  const minutes = msToMinutes(ms);
+  const hours = Math.floor(minutes / 60);
+  return (
+    [
+      hours > 0 && `${hours.toLocaleString()}h`,
+      minutes % 60 > 0 && `${minutes % 60}m`,
+    ]
+      .filter(Boolean)
+      .join(" ") || "0"
+  );
+}
+
 export const msToDuration = (ms: number) => {
   if (ms === 0) {
     return "0s";
