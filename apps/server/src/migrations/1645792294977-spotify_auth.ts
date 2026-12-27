@@ -1,10 +1,24 @@
+import { Types } from "mongoose";
+
 import { getAllUsers, getFirstInfo, storeInUser } from "../database";
 import { UserModel } from "../database/Models";
 import { User } from "../database/schemas/user";
-import { SpotifyAPI } from "../tools/apis/spotifyApi";
+import { SpotifyMe } from "../tools/apis/spotifyApi";
 import { logger } from "../tools/logger";
 import { startMigration } from "../tools/migrations";
+import { spotifyProvider } from "../tools/oauth/Provider";
 import { deleteUser } from "../tools/user";
+
+// Not with SpotifyAPI: it refuses accounts without a Spotify id, and discards
+// the tokens Spotify doesn't accept anymore. This migration deletes accounts
+// without tokens, so the next start would delete the account and its history.
+async function readSpotifyId(userId: Types.ObjectId, refreshToken: string) {
+  const infos = await spotifyProvider.refresh(refreshToken);
+  await storeInUser("_id", userId, infos);
+  const client = spotifyProvider.getHttpClient(infos.accessToken);
+  const { data } = await client.get<SpotifyMe>("/me");
+  return data.id;
+}
 
 export const up = async () => {
   startMigration("switch to spotify login");
@@ -19,22 +33,22 @@ export const up = async () => {
 
   // Assign the spotify ID to each account having an access token
   // If an account is incorrect, just exit the migration
-  await Promise.all(
-    allUsers.map(async (us) => {
-      const spotifyApi = new SpotifyAPI(us._id.toString());
-      try {
-        const res = await spotifyApi.me();
-        us.spotifyId = res.id;
-        await storeInUser("_id", us._id, { spotifyId: us.spotifyId });
-      } catch (e) {
-        logger.error(
-          e,
-          `Error on user ${us.username} while migrating, please try again later, if the problem perists, please open an issue. YourSpotify won't launch`,
-        );
-        process.exit(1);
-      }
-    }),
-  );
+  // One by one: a refresh can replace the stored token, so none may be cut off
+  // when another account fails
+  for (const us of allUsers) {
+    if (us.spotifyId || !us.refreshToken) {
+      continue;
+    }
+    try {
+      us.spotifyId = await readSpotifyId(us._id, us.refreshToken);
+      await storeInUser("_id", us._id, { spotifyId: us.spotifyId });
+    } catch (e) {
+      logger.error(
+        `Could not get the Spotify id of ${us.username}, YourSpotify won't launch. Nothing was deleted, it tries again at the next start. If Spotify doesn't accept the login of this account anymore (invalid_grant), set its spotifyId in the users collection to the username shown on its Spotify account page.`,
+      );
+      throw e;
+    }
+  }
 
   // Builds a record that lists every account that have the same SpotifyID
   // Deletes account that have no spotify id, they are not initialized
