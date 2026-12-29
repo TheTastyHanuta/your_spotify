@@ -1,3 +1,5 @@
 # scripts/run/variables.sh rewrites tags in it with sed, line by line;
 # formatting would split them across lines
 public/index.html
+# Generated in one line (scripts/generateWorldMap.mjs)
+src/scenes/WorldMap/world.json

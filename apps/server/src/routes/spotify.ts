@@ -25,6 +25,7 @@ import {
   getCollaborativeBestArtists,
   getCollaborativeBestSongs,
 } from "../database/queries/collaborative";
+import { getCountries, getCountryArtists } from "../database/queries/countries";
 import {
   getArtistDiscoveries,
   getDiscoveryOverview,
@@ -643,6 +644,22 @@ router.get("/genres", isLoggedOrGuest, async (req, res) => {
   const { user } = req as LoggedRequest;
   const { start, end, nb } = validate(req.query, genresSchema);
   res.status(200).send(await getGenres(user, start, end, nb));
+});
+
+router.get("/countries", isLoggedOrGuest, async (req, res) => {
+  const { user } = req as LoggedRequest;
+  const { start, end } = validate(req.query, interval);
+  res.status(200).send(await getCountries(user, start, end));
+});
+
+const countryArtistsSchema = interval.extend({
+  country: z.string().regex(/^[A-Z]{2}$/),
+});
+
+router.get("/countries/artists", isLoggedOrGuest, async (req, res) => {
+  const { user } = req as LoggedRequest;
+  const { start, end, country } = validate(req.query, countryArtistsSchema);
+  res.status(200).send(await getCountryArtists(user, start, end, country));
 });
 
 const discoveriesSchema = interval.extend({ nb: nbRows(5) });

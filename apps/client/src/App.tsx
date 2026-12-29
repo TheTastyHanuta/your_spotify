@@ -53,6 +53,8 @@ import Albums from "./scenes/Tops/Albums";
 import Artists from "./scenes/Tops/Artists";
 import Songs from "./scenes/Tops/Songs";
 import TrackStats from "./scenes/TrackStats";
+import WorldMap from "./scenes/WorldMap";
+import CountryArtists from "./scenes/WorldMap/CountryArtists";
 import { useDetectPointerType } from "./services/pointer";
 import { selectDarkMode } from "./services/redux/modules/user/selector";
 import { ShortcutsContextProvider } from "./services/shortcuts";
@@ -160,6 +162,22 @@ function App() {
                   element={
                     <PrivateRoute>
                       <DiscoveryList />
+                    </PrivateRoute>
+                  }
+                />
+                <Route
+                  path="/world-map"
+                  element={
+                    <PrivateRoute>
+                      <WorldMap />
+                    </PrivateRoute>
+                  }
+                />
+                <Route
+                  path="/world-map/artists"
+                  element={
+                    <PrivateRoute>
+                      <CountryArtists />
                     </PrivateRoute>
                   }
                 />

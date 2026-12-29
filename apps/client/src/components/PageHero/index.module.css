@@ -147,6 +147,20 @@
   text-underline-offset: 3px;
 }
 
+/* The deep tint ends near the title row, so it does not colour the content */
+.full {
+  background: linear-gradient(
+    180deg,
+    var(--tint-deep) 0%,
+    var(--tint-mid) 26%,
+    var(--bg) 100%
+  );
+}
+
+.full .titlerow {
+  margin-bottom: 0;
+}
+
 .compact {
   padding: 14px 28px 18px;
 }

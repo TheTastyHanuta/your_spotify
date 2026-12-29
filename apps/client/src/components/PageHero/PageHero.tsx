@@ -45,6 +45,11 @@ interface PageHeroProps {
   actions?: ReactNode;
   // Shown instead of the lead item when there is none
   empty?: ReactNode;
+  // Shown across the full width in place of the lead item, like the world map
+  children?: ReactNode;
+  // With children: the images that can tint the page, the first with a colour
+  // does
+  tintImages?: (SpotifyImage[] | null)[];
   // Shorter header for utility pages like Settings
   compact?: boolean;
   // The part of the day the page is about, shown as a sky
@@ -63,6 +68,8 @@ export default function PageHero({
   aside,
   actions,
   empty,
+  children,
+  tintImages = name === undefined ? [] : [images ?? null],
   compact,
   sky,
 }: PageHeroProps) {
@@ -72,8 +79,7 @@ export default function PageHero({
   const snowing = useSelector(selectSnowing);
 
   // Spotify lists images largest first; the smallest is enough for a colour
-  const smallest = images?.length ? images[images.length - 1]?.url : undefined;
-  useApplyTint(useCoverColor(name === undefined ? undefined : smallest));
+  useApplyTint(useCoverColor(tintImages.map((image) => image?.at(-1)?.url)));
 
   const changeInterval = (newInterval: IntervalDetail) => {
     dispatch(setDataInterval(intervalDetailToRedux(newInterval)));
@@ -96,7 +102,13 @@ export default function PageHero({
 
   return (
     <>
-      <header className={clsx(s.root, compact && s.compact, "page-hero")}>
+      <header
+        className={clsx(
+          s.root,
+          compact && s.compact,
+          children && s.full,
+          "page-hero",
+        )}>
         {sky && atmosphere !== "off" && <Sky key={sky} part={sky} />}
         {snowing && <Snow />}
         <div className={s.titlerow}>
@@ -112,7 +124,9 @@ export default function PageHero({
             </div>
           )}
         </div>
-        {name === undefined ? (
+        {children ? (
+          children
+        ) : name === undefined ? (
           empty && <p className={s.empty}>{empty}</p>
         ) : (
           <div className={s.lead}>

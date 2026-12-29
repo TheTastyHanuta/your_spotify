@@ -1,0 +1,459 @@
+/* The map, across the whole width of the hero */
+.stage {
+  position: relative;
+  height: min(50vw, 580px);
+  margin: 0 -28px;
+}
+
+.failed {
+  margin: 0;
+  padding: 26px 28px;
+}
+
+/* One finger scrolls the page, two move the map (useMapView.ts) */
+.map {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  touch-action: pan-x pan-y;
+  user-select: none;
+}
+
+.movable {
+  cursor: grab;
+}
+
+.map[data-dragging],
+.map[data-dragging] * {
+  cursor: grabbing;
+}
+
+/* The faces, moved along with the map until they are placed again */
+.overlay {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+.zoom {
+  position: absolute;
+  z-index: 3;
+  bottom: 12px;
+  left: 28px;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+button.zoomButton {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  color: var(--text);
+}
+
+.zoomButton + .zoomButton {
+  border-top: 1px solid var(--line);
+}
+
+button.zoomButton:hover {
+  background: color-mix(in srgb, var(--text) 9%, transparent);
+}
+
+button.zoomButton[aria-disabled="true"] {
+  background: none;
+  color: color-mix(in srgb, var(--text) 30%, transparent);
+  cursor: default;
+}
+
+button.zoomButton:focus-visible {
+  outline: 2px solid var(--tint);
+  outline-offset: -2px;
+}
+
+/* A zoomed region fades out at the edges */
+.svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  mask:
+    linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent),
+    linear-gradient(transparent, #000 4%, #000 94%, transparent);
+  mask-composite: intersect;
+}
+
+/* The whole world is never cut */
+.svg[data-whole="true"] {
+  mask: none;
+}
+
+/* Opaque: the hero's gradient would show through and make the countries
+   without plays differ from north to south */
+.land {
+  fill: color-mix(
+    in oklab,
+    var(--text) 8%,
+    color-mix(in oklab, var(--tint-mid) 50%, var(--bg))
+  );
+  stroke: var(--bg);
+  stroke-width: 0.75;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  transition: fill 0.3s;
+}
+
+.played,
+.dot {
+  --fill: color-mix(in oklab, var(--tint) var(--shade), var(--tint-bar));
+  cursor: pointer;
+}
+
+.played {
+  fill: var(--fill);
+}
+
+.played.hot {
+  fill: color-mix(in oklab, var(--fill) 86%, var(--text));
+}
+
+.dot,
+.ring {
+  fill: none;
+  stroke: var(--fill);
+  stroke-width: 9;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.dot.hot {
+  stroke: color-mix(in oklab, var(--fill) 86%, var(--text));
+}
+
+.ring {
+  stroke: var(--text);
+  stroke-width: 12;
+}
+
+.line {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.selectedLine,
+.hoveredLine,
+.selectedLine .dot,
+.hoveredLine .dot {
+  pointer-events: none;
+}
+
+.hoveredLine {
+  opacity: 0.75;
+}
+
+/* button: overrides .no-button */
+button.face {
+  position: absolute;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 0 0 2px var(--bg);
+  /* Keeps its size while the overlay is scaled */
+  transform: scale(var(--unscale, 1));
+  pointer-events: auto;
+  transition:
+    scale 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.2s;
+  animation: appear 0.3s both;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+.face img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+
+button.face[aria-pressed="true"] {
+  z-index: 1;
+  box-shadow:
+    0 0 0 2px var(--bg),
+    0 0 0 4px var(--text);
+}
+
+button.face.hot {
+  z-index: 2;
+  scale: 1.1;
+}
+
+button.face:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 5px;
+}
+
+.tip {
+  position: fixed;
+  z-index: 4;
+  width: 230px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.shown {
+  opacity: 1;
+  transition: opacity 0.12s;
+}
+
+.tipTitle {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.tipMeta {
+  color: var(--muted);
+}
+
+.tipArtist {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.under {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 16px;
+  margin-top: 8px;
+}
+
+.regions {
+  grid-column: 2;
+  min-width: 0;
+}
+
+.regions :global(.MuiTab-root:last-child) {
+  margin-right: 0;
+}
+
+.scale {
+  justify-self: end;
+  width: 210px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.ramp {
+  height: 8px;
+  border-radius: 2px;
+  background: linear-gradient(
+    90deg in oklab,
+    color-mix(in oklab, var(--tint) 10%, var(--tint-bar)),
+    var(--tint)
+  );
+}
+
+.ticks {
+  position: relative;
+  height: 16px;
+  margin-top: 4px;
+}
+
+.ticks span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+
+.ticks span:last-child {
+  right: 0;
+  transform: none;
+}
+
+.work {
+  --columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  border-top: 1px solid var(--line);
+}
+
+.work > * {
+  border-bottom: 1px solid var(--line);
+}
+
+.empty {
+  border-top: 1px solid var(--line);
+}
+
+/* Padded like a Section, whose small title it replaces */
+.selected {
+  min-width: 0;
+  padding: 18px 28px 22px;
+}
+
+.name {
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.05;
+  text-wrap: balance;
+  scroll-margin-top: 18px;
+}
+
+.meta {
+  margin: 6px 0 12px;
+  color: var(--muted);
+}
+
+.note {
+  margin: 0 0 12px;
+}
+
+button.row {
+  display: grid;
+  grid-template-columns: minmax(0, 130px) minmax(40px, 1fr) 5ch 80px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 36px;
+  padding: 0;
+  border-radius: var(--radius-s);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 16px;
+  text-align: left;
+}
+
+button.row.hot {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+
+button.row[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+}
+
+.rowName,
+.ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowShare {
+  text-align: right;
+}
+
+.track {
+  height: 6px;
+  border-radius: 2px;
+  background: var(--line);
+}
+
+.bar {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--tint);
+  transition: width 0.35s;
+}
+
+.faces {
+  display: flex;
+  gap: 4px;
+}
+
+.avatar {
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.more,
+button.more {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 0;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.more:hover,
+button.more:hover {
+  color: var(--text);
+}
+
+button.row:focus-visible,
+button.more:focus-visible {
+  outline: 2px solid var(--tint);
+  outline-offset: 2px;
+}
+
+@media screen and (max-width: 900px) {
+  .stage {
+    height: 64vw;
+    margin: 0 -16px;
+  }
+
+  .zoom {
+    bottom: 0;
+    left: 16px;
+  }
+
+  .under {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+
+  .regions {
+    grid-column: 1;
+  }
+
+  /* All six fit from 360px on */
+  .regions :global(.MuiTab-root) {
+    margin-right: 10px;
+  }
+
+  .scale {
+    justify-self: center;
+  }
+
+  .selected {
+    padding: 16px;
+  }
+
+  button.row {
+    grid-template-columns: minmax(0, 126px) minmax(30px, 1fr) 5ch 80px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .land,
+  button.face,
+  .shown,
+  .bar {
+    animation: none;
+    transition: none;
+  }
+}
