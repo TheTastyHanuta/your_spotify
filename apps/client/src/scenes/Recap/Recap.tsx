@@ -167,7 +167,7 @@ export default function Recap() {
   // The hero's colour, for the share image. PageHero reads the same smallest
   // image, so this is the same cached colour.
   const heroImages = topArtist?.artist.images;
-  const color = useCoverColor(heroImages?.[heroImages.length - 1]?.url);
+  const color = useCoverColor([heroImages?.at(-1)?.url]);
 
   if (!user) {
     return null;

@@ -139,6 +139,25 @@ export type GenresResponse = {
 };
 
 export type ShortArtist = Pick<Artist, "id" | "name" | "images">;
+type ArtistPlays = { artist: ShortArtist; plays: number };
+export type CountriesResponse = {
+  totalPlays: number;
+  // Plays of artists with a known country
+  coveredPlays: number;
+  // Most played first, country is an ISO code
+  countries: {
+    country: string;
+    plays: number;
+    artists: number;
+    // The country's 8 most played artists
+    top: ArtistPlays[];
+  }[];
+};
+export type CountryArtistsResponse = {
+  totalPlays: number;
+  countryPlays: number;
+  artists: ArtistPlays[];
+};
 // The fields the part of day query selects
 export type ShortTrack = Pick<Track, "id" | "name" | "album" | "artists"> & {
   full_album: Pick<Album, "id" | "name" | "images">;
@@ -642,6 +661,14 @@ export const api = {
     >("/spotify/top/part-of-day", { start, end, type, nb }),
   getGenres: (start: Date, end: Date, nb: number) =>
     get<GenresResponse>("/spotify/genres", { start, end, nb }),
+  getCountries: (start: Date, end: Date) =>
+    get<CountriesResponse>("/spotify/countries", { start, end }),
+  getCountryArtists: (start: Date, end: Date, country: string) =>
+    get<CountryArtistsResponse>("/spotify/countries/artists", {
+      start,
+      end,
+      country,
+    }),
   getDiscoveries: (start: Date, end: Date, nb: number) =>
     get<DiscoveriesResponse>("/spotify/discoveries", { start, end, nb }),
   getArtistDiscoveries: (start: Date, end: Date, nb: number) =>

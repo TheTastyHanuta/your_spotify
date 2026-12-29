@@ -9,6 +9,7 @@ import {
   MusicNoteOutlined,
   PeopleOutlined,
   PersonOutlined,
+  PublicOutlined,
   ScheduleOutlined,
   SummarizeOutlined,
 } from "@mui/icons-material";
@@ -52,6 +53,7 @@ export function useLinks() {
           link: "/discoveries",
           icon: <ExploreOutlined />,
         },
+        { label: "World map", link: "/world-map", icon: <PublicOutlined /> },
         { label: "Your story", link: "/story", icon: <AutoStoriesOutlined /> },
         { label: "Recap", link: "/recap", icon: <SummarizeOutlined /> },
       ],

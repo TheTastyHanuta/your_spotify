@@ -384,14 +384,8 @@ export const getTaste = async (user: User, start: Date, end: Date) => {
   };
 };
 
-// Plays per genre. An artist has up to 6 genres and counts for each, so the
-// genres overlap and their plays add up to more than coveredPlays.
-export const getGenres = async (
-  user: User,
-  start: Date,
-  end: Date,
-  nb: number,
-) => {
+// Plays per artist, most played first, with the stored artists
+export const getArtistPlays = async (user: User, start: Date, end: Date) => {
   const perArtist: { _id: string; plays: number; durationMs: number }[] =
     await InfosModel.aggregate([
       ...basicMatch(user._id, start, end),
@@ -406,20 +400,39 @@ export const getGenres = async (
     ]);
   const artists = await ArtistModel.find(
     { id: { $in: perArtist.map((row) => row._id) } },
-    { _id: 0, id: 1, name: 1, images: 1, genres: 1, mbGenres: 1 },
+    { _id: 0, id: 1, name: 1, images: 1, genres: 1, mbGenres: 1, mbCountry: 1 },
   ).lean();
   const artistsById = new Map(artists.map((artist) => [artist.id, artist]));
+  return perArtist.map(({ _id, plays, durationMs }) => ({
+    plays,
+    durationMs,
+    artist: artistsById.get(_id),
+  }));
+};
 
+// Plays per genre. An artist has up to 6 genres and counts for each, so the
+// genres overlap and their plays add up to more than coveredPlays.
+export const getGenres = async (
+  user: User,
+  start: Date,
+  end: Date,
+  nb: number,
+) => {
+  const perArtist = await getArtistPlays(user, start, end);
   const genres = new Map<
     string,
-    { plays: number; durationMs: number; artists: typeof artists }
+    {
+      plays: number;
+      durationMs: number;
+      artists: NonNullable<(typeof perArtist)[number]["artist"]>[];
+    }
   >();
   let totalPlays = 0;
   let coveredPlays = 0;
   // Sorted by plays, so each genre gets its artists from most to least played
   for (const row of perArtist) {
     totalPlays += row.plays;
-    const artist = artistsById.get(row._id);
+    const { artist } = row;
     const artistGenres = artist ? genresOf(artist) : [];
     if (!artist || artistGenres.length === 0) {
       continue;

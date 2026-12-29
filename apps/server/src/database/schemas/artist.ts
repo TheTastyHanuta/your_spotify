@@ -14,6 +14,10 @@ export interface Artist {
   // From MusicBrainz (tools/genres.ts), kept apart from Spotify's genres
   mbGenres?: string[];
   mbGenresFetchedAt?: Date;
+  // ISO code of the artist's country, also from MusicBrainz. Its own date: the
+  // genres were looked up long before the countries.
+  mbCountry?: string;
+  mbCountryFetchedAt?: Date;
 }
 export type SpotifyArtist = Artist;
 
@@ -29,6 +33,8 @@ export const ArtistSchema = new Schema<Artist>(
     uri: String,
     mbGenres: { type: [String], default: undefined },
     mbGenresFetchedAt: Date,
+    mbCountry: String,
+    mbCountryFetchedAt: Date,
   },
   { toJSON: { virtuals: true }, toObject: { virtuals: true } },
 );

@@ -70,14 +70,20 @@ export default function Section({
 
 // The section's tabs, also usable as a second set in `right`
 export function SectionTabs({
+  label,
   tabs,
   tab,
   onTab,
-}: Pick<SectionProps, "tab" | "onTab"> & {
+}: Pick<SectionProps, "onTab"> & {
+  // For screen readers, without a heading next to the tabs
+  label?: string;
+  // false when none is selected
+  tab?: string | false;
   tabs: NonNullable<SectionProps["tabs"]>;
 }) {
   return (
     <Tabs
+      aria-label={label}
       value={tab}
       onChange={(_, value: string) => onTab?.(value)}
       className={s.tabs}>

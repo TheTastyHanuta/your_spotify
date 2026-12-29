@@ -76,6 +76,8 @@ interface ListPageProps<T> {
   // The list's heading, like "158 artists"
   count: (n: number) => string;
   empty: string;
+  // The server sent every row, not at most NB_ALL
+  complete?: boolean;
   info?: string;
   // A line above the rows
   intro?: ReactNode;
@@ -98,6 +100,7 @@ export default function ListPage<T>({
   row,
   count,
   empty,
+  complete,
   info,
   intro,
   tabs,
@@ -126,10 +129,10 @@ export default function ListPage<T>({
       />
       <Section
         className={s.list}
-        // The server stops at NB_ALL rows. No "0 songs" above the empty text.
+        // No "0 songs" above the empty text
         title={
           items?.length
-            ? `${items.length >= NB_ALL ? "Top " : ""}${count(items.length)}`
+            ? `${!complete && items.length >= NB_ALL ? "Top " : ""}${count(items.length)}`
             : title
         }
         info={info}
