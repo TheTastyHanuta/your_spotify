@@ -5,7 +5,7 @@ services:
     restart: always
     ports:
       # Reachable from this machine only. For a reverse proxy in Docker or on
-      # another machine, see the README's reverse-proxy notes
+      # another machine, see https://thetastyhanuta.github.io/your_spotify/reverse-proxy/
       - "127.0.0.1:8080:8080"
     depends_on:
       - mongo
@@ -15,15 +15,15 @@ services:
       # could not write to a new folder on the host.
       - imports:/tmp/imports
     environment:
-      # Loopback works on this machine or through an SSH tunnel. For an HTTPS
-      # reverse-proxy setup, replace all endpoints as described in the README.
+      # The addresses your browser opens, without a slash at the end. Without
+      # HTTPS only 127.0.0.1 works, see https://thetastyhanuta.github.io/your_spotify/install/
       API_ENDPOINT: http://127.0.0.1:8080 # The Spotify redirect URI is this address followed by /oauth/spotify/callback
       CLIENT_ENDPOINT: http://127.0.0.1:3000
       SPOTIFY_PUBLIC: __your_spotify_client_id__
       SPOTIFY_SECRET: __your_spotify_secret__
 
   mongo:
-    image: mongo:8
+    image: mongo:8 # Raspberry Pi 4 and other older hardware: mongo:4.4.18
     restart: always
     volumes:
       - ./your_spotify_db:/data/db

@@ -17,7 +17,7 @@ A clear and concise description of what you expected to happen.
 
 **Additional context**
 
-Please paste the compose file you're using to host YourSpotify and their logs (you can skip mongo logs). If your issue have anything related to other tools, please paste their config too.
+Please paste your compose file and the logs of the server and web containers. **Remove `SPOTIFY_SECRET`, passwords and other private values first.** If your issue have anything related to other tools, please paste their config too.
 
 **Screenshots**
 
@@ -27,4 +27,4 @@ For layout issues, include your browser, screen size, theme (dark or light), and
 
 **Shared link**
 
-If you are comfortable making your statistics accessible, you can include a guest link to help reproduce the issue. Generate a public token in **Settings → Account → Public token**, then choose **Share this page** from the account menu at the bottom of the sidebar, or from **More** on a phone. The link includes the selected date range. Anyone with it can browse your statistics until you delete or regenerate the token.
+If you are comfortable making your statistics accessible, you can include a guest link to help reproduce the issue. Create a link in **Settings → Account → Share link**, then choose **Share this page** from the account menu at the bottom of the sidebar, or from **More** on a phone. The link includes the selected date range. Anyone with it can browse your statistics until you revoke or regenerate it.

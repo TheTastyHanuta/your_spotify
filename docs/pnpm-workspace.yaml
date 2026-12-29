@@ -1,0 +1,6 @@
+# Keeps the docs out of the app workspace: a change to the root lockfile
+# starts a nightly image build
+packages: []
+allowBuilds:
+  esbuild: true
+  sharp: true
