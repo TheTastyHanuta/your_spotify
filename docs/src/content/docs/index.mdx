@@ -1,0 +1,110 @@
+---
+title: Your Spotify
+description: A self-hosted dashboard that records what you play on Spotify and shows you statistics about it.
+template: splash
+head:
+  - tag: title
+    content: Your Spotify – self-hosted listening statistics
+hero:
+  tagline: Explore your Spotify listening history in a dashboard you host yourself. It collects new plays automatically, and you can import your older history.
+  actions:
+    - text: Install
+      link: /your_spotify/install/
+      icon: right-arrow
+    - text: Switch from the original
+      link: /your_spotify/switch/
+      variant: secondary
+---
+
+import { LinkButton } from "@astrojs/starlight/components";
+import { Image } from "astro:assets";
+import artistMobile from "../../../screenshots/artist-mobile.png";
+import artist from "../../../screenshots/artist-dark.png";
+import charts from "../../../screenshots/charts-light.png";
+import discoveries from "../../../screenshots/discoveries-dark.png";
+import habits from "../../../screenshots/habits-light.png";
+import recapMobile from "../../../screenshots/recap-mobile.png";
+import recap from "../../../screenshots/recap-dark.png";
+import song from "../../../screenshots/song-light.png";
+import story from "../../../screenshots/story-light.png";
+import taste from "../../../screenshots/taste-dark.png";
+
+You need [Docker](https://docs.docker.com/get-started/get-docker/) and a Spotify account with Premium.
+
+<div class="shortcuts">
+  <span>Already running it?</span>
+  <a href="/your_spotify/import/">Import history</a>
+  <a href="/your_spotify/update/">Update and back up</a>
+  <a href="/your_spotify/environment-variables/">Settings</a>
+  <a href="/your_spotify/troubleshooting/">Troubleshooting</a>
+</div>
+
+<Image
+  class="screenshot light:sl-hidden"
+  src={recap}
+  alt="The recap of 2025: top artist, listening time compared with 2024, and the top songs, artists and albums"
+/>
+<Image
+  class="screenshot dark:sl-hidden"
+  src={charts}
+  alt="The most played songs of the year with play counts and listening time"
+/>
+
+## What it shows you
+
+Most pages cover any period you pick, from today to your whole history. The screenshots use a made-up listening history.
+
+<div class="pages">
+  <div>
+    <Image class="screenshot" src={habits} alt="Habits with streaks, a listening calendar and a heatmap of weekdays and hours" />
+    <p>**Habits:** streaks, a listening calendar and the hours you listen most.</p>
+  </div>
+  <div>
+    <Image class="screenshot" src={taste} alt="Taste with musical age, genres and the most played release years" />
+    <p>**Taste:** genres, release years and your musical age over time.</p>
+  </div>
+  <div>
+    <Image class="screenshot" src={discoveries} alt="Discoveries with the new artists and new songs of the year" />
+    <p>**Discoveries:** new artists and songs, and the ones that got you hooked.</p>
+  </div>
+  <div>
+    <Image class="screenshot" src={story} alt="Your story with forgotten favorite songs and artists" />
+    <p>**Your story:** forgotten favorites, eras and evergreen songs.</p>
+  </div>
+  <div>
+    <Image class="screenshot" src={song} alt="A song's page with plays per month and when it got you hooked" />
+    <p>**Songs:** when you played one, and when it got you hooked.</p>
+  </div>
+  <div>
+    <Image class="screenshot" src={artist} alt="An artist's page with genres, plays per month and the most played songs and albums" />
+    <p>**Artists and albums:** your history with each of them.</p>
+  </div>
+</div>
+
+See [all features](/your_spotify/features/).
+
+## On your phone too
+
+The dashboard adapts to small screens. There is no app to install: open it in your browser.
+
+<div class="phones">
+  <Image class="screenshot" src={recapMobile} alt="The yearly recap on a phone in dark mode" />
+  <Image class="screenshot" src={artistMobile} alt="An artist's page on a phone in light mode" />
+</div>
+
+## How it works
+
+1. A small server asks Spotify every few minutes what you played and stores it in your own database.
+2. If you like, you [import your older history](/your_spotify/import/) from Spotify's data export, back to your first play.
+3. You browse your statistics in the web app.
+
+## What you need
+
+- A computer or server that runs [Docker](https://docs.docker.com/get-started/get-docker/) and stays on.
+- A Spotify account with **Premium**. You create a free Spotify developer app for Your Spotify, and Spotify requires Premium for that.
+
+<LinkButton href="/your_spotify/install/" icon="right-arrow">Install Your Spotify</LinkButton>
+
+## About this fork
+
+This is a fork of [Yooooomi/your_spotify](https://github.com/Yooooomi/your_spotify), maintained since April 2026. It is free software under the [GPL-3.0](https://github.com/TheTastyHanuta/your_spotify/blob/master/LICENSE), comes with no warranty, and is not affiliated with the original project or with Spotify.

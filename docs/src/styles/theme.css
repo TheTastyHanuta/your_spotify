@@ -1,0 +1,272 @@
+/* The app's look (apps/client/src/index.css). Like there, the only colour is
+   borrowed from a cover: here the blue of the landing page's screenshots. */
+:root {
+  --sl-font: "Bricolage Grotesque Variable";
+  --sl-font-mono: "Geist Mono";
+  --sl-text-h1: 2.25rem;
+  --sl-text-h2: 1.5rem;
+  --sl-text-h3: 1.1875rem;
+  --sl-text-h4: 1rem;
+  --sl-line-height: 1.65;
+  --sl-sidebar-width: 16.5rem;
+  --sl-content-width: 48rem;
+
+  --tint: oklch(0.72 0.1 252);
+  --tint-deep: oklch(0.32 0.07 252);
+  --tint-mid: oklch(0.2 0.04 252);
+  --notice-bg: #2a2412;
+  --notice-text: #f1dc9c;
+
+  --sl-color-white: #f3f1f5;
+  --sl-color-gray-1: #e6e3ea;
+  --sl-color-gray-2: #cfccd5;
+  --sl-color-gray-3: #a8a3b0;
+  --sl-color-gray-4: #6a6573;
+  --sl-color-gray-5: #24232a;
+  --sl-color-gray-6: #141317;
+  --sl-color-black: #0b0b0d;
+  --sl-color-bg-nav: #070708;
+  --sl-color-bg-sidebar: #070708;
+  --sl-color-hairline: #24232a;
+  --sl-color-hairline-shade: #24232a;
+  --sl-color-accent-low: #0b0b0d;
+  --sl-color-accent: #a8a3b0;
+  --sl-color-accent-high: #f3f1f5;
+}
+
+:root[data-theme="light"] {
+  --tint: oklch(0.52 0.1 252);
+  --tint-deep: oklch(0.9 0.05 252);
+  --tint-mid: oklch(0.95 0.03 252);
+  --notice-bg: #fbf3dc;
+  --notice-text: #5a4510;
+
+  --sl-color-white: #1b1a1e;
+  --sl-color-gray-1: #29272d;
+  --sl-color-gray-2: #38353d;
+  --sl-color-gray-3: #5f5a66;
+  --sl-color-gray-4: #8a8590;
+  --sl-color-gray-5: #d8d3cd;
+  --sl-color-gray-6: #f3f1ee;
+  --sl-color-gray-7: #f3f1ee;
+  --sl-color-black: #faf9f7;
+  --sl-color-bg-nav: #f3f1ee;
+  --sl-color-bg-sidebar: #f3f1ee;
+  --sl-color-bg-inline-code: #ece9e4;
+  --sl-color-hairline-light: #e7e3de;
+  --sl-color-hairline: #e7e3de;
+  --sl-color-hairline-shade: #e7e3de;
+  --sl-color-accent-low: #faf9f7;
+  --sl-color-accent: #1b1a1e;
+  --sl-color-accent-high: #1b1a1e;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--tint) 45%, transparent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--tint);
+}
+
+h1,
+.site-title {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+/* No single words on the last line */
+.sl-markdown-content :is(p, li, td) {
+  text-wrap: pretty;
+}
+
+:is(h1, h2, h3, h4),
+.hero .tagline {
+  text-wrap: balance;
+}
+
+/* Starlight gives "On this page" half of the free space as a framed panel.
+   Without the lines, that space is a plain margin. */
+.right-sidebar {
+  border: 0;
+}
+
+.content-panel + .content-panel {
+  border: 0;
+  padding-top: 0;
+}
+
+.right-sidebar h2 {
+  font-size: var(--sl-text-sm);
+}
+
+/* These use the sidebar's width for "On this page", which needs less. The
+   header lines the search box up with the text. */
+@media (min-width: 72rem) {
+  .header,
+  .right-sidebar-container,
+  [data-has-sidebar][data-has-toc] .main-pane {
+    --sl-sidebar-width: 15.5rem;
+  }
+}
+
+.sl-markdown-content a:not(.sl-link-button) {
+  text-decoration-color: color-mix(in srgb, currentColor 60%, transparent);
+  text-underline-offset: 3px;
+}
+
+.sl-markdown-content a:not(.sl-link-button):hover {
+  text-decoration-color: currentColor;
+}
+
+/* The app marks the current page with a wash of the tint */
+.sidebar-content [aria-current="page"],
+.sidebar-content [aria-current="page"]:is(:hover, :focus) {
+  color: var(--sl-color-white);
+  background: color-mix(in srgb, var(--tint) 18%, transparent);
+}
+
+/* Long values such as the MongoDB address would widen tables on phones */
+.sl-markdown-content td + td code {
+  overflow-wrap: anywhere;
+}
+
+.sl-link-button {
+  border-radius: 6px;
+}
+
+/* Notes are framed, only warnings are coloured */
+.starlight-aside {
+  border: 1px solid var(--sl-color-hairline-light);
+  border-radius: 6px;
+  color: var(--sl-color-gray-1);
+}
+
+.starlight-aside--note,
+.starlight-aside--tip {
+  --sl-color-asides-text-accent: var(--sl-color-white);
+  background: var(--sl-color-gray-6);
+}
+
+.starlight-aside--caution,
+.starlight-aside--danger {
+  --sl-color-asides-text-accent: var(--notice-text);
+  border-color: color-mix(in srgb, var(--notice-text) 25%, transparent);
+  background: var(--notice-bg);
+  color: var(--notice-text);
+}
+
+.starlight-aside--caution strong,
+.starlight-aside--danger strong {
+  color: inherit;
+}
+
+.starlight-aside__title {
+  font-size: var(--sl-text-base);
+}
+
+/* Landing page */
+[data-has-hero] .main-pane {
+  background: linear-gradient(
+    180deg,
+    var(--tint-deep) 0,
+    var(--tint-mid) 22rem,
+    var(--sl-color-bg) 36rem
+  );
+}
+
+[data-has-hero] .hero {
+  padding-block: clamp(2rem, 6vw, 4.5rem) clamp(1.5rem, 3vw, 2.5rem);
+  grid-template-columns: 100%;
+}
+
+[data-has-hero] .hero .stack {
+  text-align: start;
+}
+
+[data-has-hero] .hero .copy {
+  align-items: flex-start;
+}
+
+[data-has-hero] .hero .actions {
+  justify-content: flex-start;
+  gap: 0.75rem;
+}
+
+[data-has-hero] .hero h1 {
+  font-size: clamp(2.5rem, 7vw, 4.5rem);
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+}
+
+[data-has-hero] .hero .copy > * {
+  max-width: 44rem;
+}
+
+[data-has-hero] .hero .tagline {
+  color: var(--sl-color-gray-1);
+}
+
+/* Wraps between links, never inside one */
+.sl-markdown-content .shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin: 0.5rem 0 2rem;
+}
+
+.sl-markdown-content .shortcuts > * {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.sl-markdown-content .screenshot {
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--sl-color-hairline-light);
+  border-radius: 6px;
+}
+
+.sl-markdown-content .pages {
+  display: grid;
+  gap: 2.5rem 2rem;
+  margin-top: 2rem;
+}
+
+.sl-markdown-content .pages > * {
+  margin: 0;
+}
+
+.sl-markdown-content .pages p {
+  margin-top: 0.75rem;
+}
+
+.sl-markdown-content .phones {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 17rem));
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.sl-markdown-content .phones > * {
+  margin: 0;
+}
+
+@media (min-width: 50rem) {
+  .sl-markdown-content .phones {
+    gap: 2rem;
+  }
+
+  .sl-markdown-content .pages {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+[data-has-hero] .sl-markdown-content h2 {
+  margin-top: 4rem;
+}
+
+[data-has-hero] .sl-markdown-content :is(p, ol, ul):not(.pages *) {
+  max-width: 50rem;
+}

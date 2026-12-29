@@ -13,7 +13,7 @@ corepack enable
 pnpm install
 ```
 
-To run the full stack, create a [Spotify application](README.md#2-create-the-spotify-application) with the redirect URI `http://127.0.0.1:8080/oauth/spotify/callback`, then create `docker-compose-personal.yml` in the repository root (it is git-ignored):
+To run the full stack, create a [Spotify app](https://thetastyhanuta.github.io/your_spotify/install/#2-create-the-spotify-app) with the redirect URI `http://127.0.0.1:8080/oauth/spotify/callback`, then create `docker-compose-personal.yml` in the repository root (it is git-ignored):
 
 ```yaml
 services:
@@ -25,9 +25,9 @@ services:
     image: mongo:4.4 # the oldest supported version, so queries stay compatible
 ```
 
-`./dev.sh` then starts MongoDB, the server on port 8080 and the client on <http://127.0.0.1:3000>. Log in with Spotify there; the first account becomes the administrator (see [First start](README.md#4-first-start)). New listens appear after a few minutes of playing music; to get more data to work with, [import your past history](README.md#importing-past-history).
+`./dev.sh` then starts MongoDB, the server on port 8080 and the client on <http://127.0.0.1:3000>. Log in with Spotify there; the first account becomes the administrator (see [the installation guide](https://thetastyhanuta.github.io/your_spotify/install/#4-log-in-and-test-it)). New listens appear after a few minutes of playing music; to get more data to work with, [import your past history](https://thetastyhanuta.github.io/your_spotify/import/).
 
-To run without Docker, follow [docs/local-install.md](docs/local-install.md).
+To run without Docker, follow [Build from source](https://thetastyhanuta.github.io/your_spotify/build-from-source/).
 
 ## Checks
 
@@ -40,6 +40,19 @@ pnpm test
 ```
 
 CI runs the same checks plus a build, and they must pass before merging. New logic should come with tests; see the Tests section in AGENTS.md.
+
+## Documentation
+
+The [documentation](https://thetastyhanuta.github.io/your_spotify/) is built from the Markdown files in `docs/src/content/docs` with [Starlight](https://starlight.astro.build). To preview a change:
+
+```bash
+cd docs
+pnpm install
+pnpm dev      # http://localhost:4321/your_spotify
+pnpm build    # also checks all links between pages
+```
+
+Merging to `master` publishes it.
 
 ## Branches and pull requests
 

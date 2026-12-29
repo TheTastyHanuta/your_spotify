@@ -1,0 +1,69 @@
+---
+title: Reverse proxy
+description: Open Your Spotify from any device through HTTPS addresses.
+---
+
+import { Code } from "@astrojs/starlight/components";
+import nginx from "../../../nginx-example.conf?raw";
+
+With a reverse proxy, Your Spotify gets HTTPS addresses that work on every device. You need two, one for the web app and one for the API.
+
+## Choose the addresses
+
+- `https://stats.example.com` forwards to port `3000`, the web app
+- `https://api.stats.example.com` forwards to port `8080`, the API
+
+Replace `stats.example.com` with your own domain. These rules apply:
+
+- **Both must be under the same domain**, as in the example. Otherwise the browser does not send the login cookie, and you are logged out on every request.
+- **With a shared service like DuckDNS**, use `name.duckdns.org` and `api.name.duckdns.org`. Two separate names there count as unrelated domains.
+- **Don't put `spotify` in the domain name.** Google may then mark the whole domain as deceptive.
+- **They don't have to be reachable from the internet.** Only your browser opens them, so a domain that points to a local IP address works too, as long as it has a valid certificate.
+
+## Set it up
+
+1. In your domain's DNS settings, point both names to the machine that runs the proxy.
+2. Get an HTTPS certificate for both names. Caddy does this by itself. For Nginx, you can use [Certbot](https://certbot.eff.org).
+3. Forward the two addresses as shown above. There is an [Nginx example](#nginx-example) below.
+4. [Install Your Spotify](/your_spotify/install/) with these addresses, or change them in your compose file and run `docker compose up -d`.
+5. Open the API address on the device you want to use. It should show `Hello !`. Then open the web app and log in.
+
+## Use the addresses
+
+Use them in your compose file, without a slash at the end:
+
+```yaml title="compose.yaml"
+services:
+  server:
+    environment:
+      API_ENDPOINT: https://api.stats.example.com
+      CLIENT_ENDPOINT: https://stats.example.com
+
+  web:
+    environment:
+      API_ENDPOINT: https://api.stats.example.com
+```
+
+The redirect URI in the [Spotify app](/your_spotify/install/#2-create-the-spotify-app) is your `API_ENDPOINT` followed by `/oauth/spotify/callback`:
+
+```text
+https://api.stats.example.com/oauth/spotify/callback
+```
+
+## How the proxy reaches the containers
+
+The example compose file opens both ports for this machine only (`127.0.0.1:`). What you have to change depends on where the proxy runs:
+
+- **Directly on the same machine:** nothing.
+- **In Docker:** it can't reach these ports. Put it in the same Docker network as Your Spotify and forward to `web:3000` and `server:8080`. You can then remove the `ports` lines. If another app in that network also has a service named `web` or `server`, give these two a [network alias](https://docs.docker.com/reference/compose-file/services/#aliases) and forward to that.
+- **On another machine:** remove `127.0.0.1:` from both `ports` lines. The ports can then be reached from your whole network, even with a firewall like ufw, because Docker bypasses its rules.
+
+## Allow large uploads
+
+A [history import](/your_spotify/import/) sends up to 50 files of 20 MB each in one request. Some proxies allow far less and answer with the error `413`. Nginx stops at 1 MB unless you raise `client_max_body_size`, as in the example below.
+
+## Nginx example
+
+This serves both addresses. On Debian and Ubuntu, save it as `/etc/nginx/conf.d/your_spotify.conf`. Replace the domains and certificate paths, check it with `sudo nginx -t`, and apply it with `sudo systemctl reload nginx`. For Cloudflare Tunnel, see the notes at the top of the file.
+
+<Code code={nginx} lang="nginx" title="your_spotify.conf" />

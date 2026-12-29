@@ -1,0 +1,179 @@
+---
+title: Install Your Spotify
+description: Set up Your Spotify with Docker Compose, from the Spotify app to your first recorded song.
+prev: false
+next:
+  link: /your_spotify/import/
+  label: Import your older history
+---
+
+import { Code, Steps, TabItem, Tabs } from "@astrojs/starlight/components";
+import compose from "../../../../docker-compose-example.yml?raw";
+
+export const credentials = ["__your_spotify_client_id__", "__your_spotify_secret__"];
+export const httpsCompose = compose
+  .replaceAll("http://127.0.0.1:8080", "https://api.stats.example.com")
+  .replaceAll("http://127.0.0.1:3000", "https://stats.example.com");
+
+You choose an address, create a Spotify app for it, and start three containers with Docker Compose.
+
+:::note
+Already running the original Your Spotify? [Switch to this fork](/your_spotify/switch/) instead. You keep your Spotify app and your listening history.
+:::
+
+## Before you start
+
+- **Docker with Docker Compose** (the `docker compose` command). To run it without Docker, see [Build from source](/your_spotify/build-from-source/).
+- **A 64-bit system.** On a Raspberry Pi, install the 64-bit version of its operating system.
+- **A Spotify account with Premium.** You create a Spotify app with it. Up to five other people can then use your instance too ([Spotify's rules](https://developer.spotify.com/personal/documentation/web-api/concepts/user-management)).
+
+## 1. Choose how you open it
+
+Your Spotify has two addresses, and your browser needs to reach both: the **web app** on port `3000` and the **API** (the server) on port `8080`.
+
+| Where you want to open it                          | Choose            |
+| :------------------------------------------------- | :---------------- |
+| Only on the computer that runs Docker              | **This computer** |
+| Now and then from another computer                 | **SSH tunnel**    |
+| From phones or any other device, without a tunnel  | **HTTPS address** |
+
+:::caution[A local IP address does not work]
+Spotify refuses addresses like `http://192.168.1.50:8080` for the login. Without HTTPS it only accepts the computer itself, `127.0.0.1`.
+:::
+
+Pick your option here. The tabs in the next steps follow it.
+
+<Tabs syncKey="access">
+  <TabItem label="This computer">
+
+You will open Your Spotify at `http://127.0.0.1:3000`. There is nothing to prepare.
+
+  </TabItem>
+  <TabItem label="SSH tunnel">
+
+Your computer forwards both ports to the Docker host over SSH, so SSH has to be enabled there. Run this on the computer you browse from, with your host's username and IP address, and keep it open while you browse:
+
+```bash
+ssh -N -L 3000:127.0.0.1:3000 -L 8080:127.0.0.1:8080 pi@192.168.1.50
+```
+
+You will then open Your Spotify at `http://127.0.0.1:3000`. Your listening is recorded whether the tunnel is open or not.
+
+  </TabItem>
+  <TabItem label="HTTPS address">
+
+You need a domain and a reverse proxy such as Nginx, Caddy or Traefik, with two HTTPS addresses under the same domain:
+
+- `https://stats.example.com` forwards to port `3000`, the web app
+- `https://api.stats.example.com` forwards to port `8080`, the API
+
+Don't use `spotify` in the domain name, because Google may then mark the domain as deceptive. The addresses don't have to be reachable from the internet.
+
+**Set these up first** with the [Reverse proxy](/your_spotify/reverse-proxy/) guide, then come back here. In the next steps, replace `stats.example.com` with your own domain.
+
+  </TabItem>
+</Tabs>
+
+## 2. Create the Spotify app
+
+<Steps>
+
+1. Open the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard) and click **Create app**. Name and description are up to you.
+
+2. Enter this **redirect URI**:
+
+   <Tabs syncKey="access">
+     <TabItem label="This computer">
+
+   ```text
+   http://127.0.0.1:8080/oauth/spotify/callback
+   ```
+
+     </TabItem>
+     <TabItem label="SSH tunnel">
+
+   ```text
+   http://127.0.0.1:8080/oauth/spotify/callback
+   ```
+
+     </TabItem>
+     <TabItem label="HTTPS address">
+
+   Replace `api.stats.example.com` with your own API address, and keep the rest exactly as shown.
+
+   ```text
+   https://api.stats.example.com/oauth/spotify/callback
+   ```
+
+     </TabItem>
+   </Tabs>
+
+3. If the form has a **Web API** checkbox, check it. Accept the terms and save.
+
+4. Note the **Client ID** for the next step. **View client secret** shows the client secret, which you also need.
+
+5. If other people will use your instance, add their Spotify accounts under **User Management**, up to five. You don't have to add your own.
+
+</Steps>
+
+## 3. Start the containers
+
+:::caution[Raspberry Pi 4 and other older hardware]
+In the file below, change `image: mongo:8` to `image: mongo:4.4.18` **before the first start**. Newer versions need a processor with ARMv8.2-A (ARM) or AVX (x86-64). A Raspberry Pi 4 and some older servers and virtual machines don't have that, and the `mongo` container stops right after starting. Use exactly this version, because later 4.4 versions don't run on a Raspberry Pi 4 either. It no longer receives updates, so only use it if you have to.
+:::
+
+Create a folder with a file named `compose.yaml` and paste this into it. Then replace the highlighted parts: `SPOTIFY_PUBLIC` is the client ID and `SPOTIFY_SECRET` is the client secret from step 2.
+
+<Tabs syncKey="access">
+  <TabItem label="This computer">
+    <Code code={compose} lang="yaml" title="compose.yaml" mark={credentials} />
+  </TabItem>
+  <TabItem label="SSH tunnel">
+    <Code code={compose} lang="yaml" title="compose.yaml" mark={credentials} />
+  </TabItem>
+  <TabItem label="HTTPS address">
+
+Also replace the three highlighted addresses with yours, without a slash at the end. If your proxy runs in Docker or on another machine, the `ports` lines need a change too: see [How the proxy reaches the containers](/your_spotify/reverse-proxy/#how-the-proxy-reaches-the-containers).
+
+    <Code
+      code={httpsCompose}
+      lang="yaml"
+      title="compose.yaml"
+      mark={[...credentials, "https://api.stats.example.com", "https://stats.example.com"]}
+    />
+
+  </TabItem>
+</Tabs>
+
+Start everything from that folder:
+
+```bash
+docker compose up -d
+docker compose ps
+```
+
+The second command should list `server`, `web` and `mongo` as running. If one keeps restarting, `docker compose logs server` (or `mongo`, `web`) shows why.
+
+## 4. Log in and test it
+
+<Steps>
+
+1. Open the web app at the address you chose and log in with Spotify. **The first account to log in becomes the administrator.**
+
+   If Spotify shows `INVALID_CLIENT: Invalid redirect URI`, see [Troubleshooting](/your_spotify/troubleshooting/#the-login-fails-with-invalid_client-invalid-redirect-uri).
+
+2. Play a song to the end, outside a private session. It appears on the **History** page within about 10 minutes. If it doesn't, see [New songs no longer show up](/your_spotify/troubleshooting/#new-songs-no-longer-show-up).
+
+3. Open **Settings** in the account menu, at the bottom of the sidebar or under **More** on a phone. Set your timezone under **Settings → Statistics → Timezone**. Until then, the server's default is used (`Europe/Paris`, unless you set [`TIMEZONE`](/your_spotify/environment-variables/#common)).
+
+4. If nobody else should be able to create an account, set **Settings → Admin → New registrations** to **Off**.
+
+</Steps>
+
+From now on, the server regularly asks Spotify for new plays. The first time, it also gets up to 50 plays from before you logged in.
+
+## Next steps
+
+- [Import your older history](/your_spotify/import/). Request the export today, since Spotify can take up to 30 days to send it.
+- [Set up updates and backups](/your_spotify/update/).
+- [Get to know the dashboard](/your_spotify/dashboard/).
