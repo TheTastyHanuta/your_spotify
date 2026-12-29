@@ -4,3 +4,8 @@ packages: []
 allowBuilds:
   esbuild: true
   sharp: true
+# svgo 4.1.0 pins older majors with known vulnerabilities
+overrides:
+  css-select: ^7.0.0
+  css-what: ^8.1.0
+  domutils: ^4.1.0
