@@ -82,6 +82,9 @@ export const setImporterStateLookups = (
 export const getUserImporterState = async (userId: string) =>
   ImporterStateModel.find({ user: userId }).sort({ createdAt: -1 });
 
+export const deleteUserImporterStates = (userId: string) =>
+  ImporterStateModel.deleteMany({ user: userId });
+
 // Imports that were running when the server stopped wait like a paused one
 export const getImportsWaitingForBudget = () =>
   ImporterStateModel.find({ status: "waiting", budgetWait: true });
