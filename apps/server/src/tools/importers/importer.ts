@@ -4,9 +4,11 @@ import { getUserFromField } from "../../database";
 import {
   claimImporterState,
   createImporterState,
+  deleteUserImporterStates,
   getImporterState,
   getImportsToResumeAtStart,
   getImportsWaitingForBudget,
+  getUserImporterState,
   setImporterStateStatus,
   setImporterStateWaiting,
 } from "../../database/queries/importer";
@@ -28,7 +30,7 @@ import {
 } from "../apis/spotifyApi";
 import { logger } from "../logger";
 import { Metrics } from "../metrics";
-import { errorReason } from "../misc";
+import { errorReason, wait } from "../misc";
 import { BUDGET_RESUME_ROOM } from "../spotifyUsage/summary";
 import { clearCache } from "./cache";
 import { FullPrivacyImporter } from "./full_privacy";
@@ -133,9 +135,15 @@ export function isAnyImportRunning() {
   return Object.keys(userImporters).length > 0;
 }
 
+// Users being deleted: no import may start or resume for them
+const blockedUsers = new Set<string>();
+export const blockImports = (userId: string) => blockedUsers.add(userId);
+export const unblockImports = (userId: string) => blockedUsers.delete(userId);
+
 export function canUserImport(userId: string) {
-  return !(userId in userImporters);
+  return !(userId in userImporters) && !blockedUsers.has(userId);
 }
+
 // A running import stops before its next item, a waiting one loses its resume
 // timer. Either way only a resume by the user continues it.
 export async function pauseImport(stateId: string) {
@@ -178,9 +186,26 @@ export async function cleanupImport(existingStateId: string) {
   const instance = instanceClass(user);
   try {
     await instance.cleanup(importState.metadata);
-  } catch {
-    // nothing
+  } catch (e) {
+    logger.warn(`Could not delete the files of import ${existingStateId}`, e);
   }
+}
+
+// Stops the user's imports and deletes their records and uploaded files. Block
+// the user's imports first, or a new one can start meanwhile.
+export async function deleteImports(userId: string) {
+  const forEachImport = async (fn: (stateId: string) => Promise<unknown>) => {
+    const states = await getUserImporterState(userId);
+    await Promise.all(states.map((state) => fn(state._id.toString())));
+  };
+  // A running import stops before its next item or Spotify request. One that
+  // is just starting has no record yet, so it is paused in a later round.
+  while (userId in userImporters) {
+    await forEachImport(pauseImport);
+    await wait(500);
+  }
+  await forEachImport(cleanupImport);
+  await deleteUserImporterStates(userId);
 }
 
 export async function runImporter<T extends ImporterStateType>(
@@ -244,7 +269,7 @@ async function startImport<T extends ImporterStateType>(
     return initDone(false);
   }
   const instance = importerClass(user) as unknown as HistoryImporter<T>;
-  if (userId in userImporters) {
+  if (!canUserImport(userId)) {
     return initDone(false);
   }
   userImporters[userId] = instance;

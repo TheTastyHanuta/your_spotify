@@ -57,6 +57,14 @@ export const storeInUser = <F extends keyof User>(
     returnDocument: "after",
   });
 
+// Only while refreshToken is still the stored one, null when it isn't: another
+// request refreshed it first, or the user logged in meanwhile
+export const replaceTokens = (
+  userId: User["_id"],
+  refreshToken: User["refreshToken"],
+  infos: Partial<User>,
+) => UserModel.findOneAndUpdate({ _id: userId, refreshToken }, infos);
+
 export const storeFirstListenedAtIfLess = async (
   userId: string,
   playedAt: Date,
@@ -155,7 +163,8 @@ export const getPossibleDuplicates = async (
   offset: number,
 ) => {
   return InfosModel.aggregate([
-    { $match: { owner: new Types.ObjectId(userId) } },
+    // The later copy is deleted, which must not be the only one that counts
+    { $match: { owner: new Types.ObjectId(userId), ...notRemoved } },
     { $sort: { played_at: 1 } },
     { $skip: offset },
     { $limit: count },

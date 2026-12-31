@@ -13,6 +13,11 @@ const selectUserState = (state: RootState) => state.user;
 // Not part of the state on purpose: selectors using it hand out fresh preset
 // dates once those were recomputed, without anything being dispatched.
 const selectPresetDates = () => getPresetDates();
+// By default a selector called with the same state returns its last result
+// without running its input selectors, so the dates would stand still.
+const alwaysReadInputs = {
+  argsMemoize: <F extends (...args: any[]) => unknown>(func: F) => func,
+};
 
 export const selectLoaded = createSelector(
   selectUserState,
@@ -25,6 +30,7 @@ export const selectUser = createSelector(
 export const selectIntervalDetail = createSelector(
   [selectUserState, selectPresetDates],
   (state) => fromReduxIntervalDetail(state.intervalDetail),
+  alwaysReadInputs,
 );
 
 export const selectRawIntervalDetail = createSelector(
@@ -34,6 +40,7 @@ export const selectRawIntervalDetail = createSelector(
       fromReduxIntervalDetail(state.intervalDetail),
       state.user ?? undefined,
     ),
+  alwaysReadInputs,
 );
 
 export const selectRawAllInterval = createSelector(
@@ -43,6 +50,7 @@ export const selectRawAllInterval = createSelector(
       fromReduxIntervalDetail({ type: "userbased", index: 0 }),
       state.user ?? undefined,
     ),
+  alwaysReadInputs,
 );
 
 export const selectPublicToken = createSelector(
