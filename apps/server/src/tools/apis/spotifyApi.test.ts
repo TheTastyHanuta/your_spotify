@@ -1,20 +1,30 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
+import { getUserFromField, replaceTokens } from "../../database";
+import { SpotifyReauthRequiredError } from "../errors/Spotify";
 import {
   ImportPausedError,
   importRun,
   pauseRequests,
 } from "../importers/types";
+import { spotifyProvider } from "../oauth/Provider";
+import { HttpError } from "./queueHttpClient";
 import {
   backgroundJob,
   banFactorOf,
   BudgetExceededError,
   nextSlowdownMs,
   slowdownMsOf,
+  SpotifyAPI,
   turns,
   waitForBackgroundTurn,
   wakeBackgroundWaiters,
 } from "./spotifyApi";
+
+vi.mock("../../database", () => ({
+  getUserFromField: vi.fn(),
+  replaceTokens: vi.fn(),
+}));
 
 // With the default SPOTIFY_API_DELAY_MS of 2000
 test("a job starts at 1.5 times the queue delay, or at the slowdown it was saved with", () => {
@@ -211,5 +221,50 @@ describe("background turns", () => {
     usage = { ...usage, used: 100 };
     await vi.advanceTimersByTimeAsync(60_000);
     expect(waiting()).toBe(true);
+  });
+});
+
+describe("a refused refresh token", () => {
+  const expired = {
+    _id: "65f000000000000000000000",
+    username: "u",
+    spotifyId: "s",
+    accessToken: "old access",
+    refreshToken: "old refresh",
+    expiresIn: 0,
+  };
+  // replaced: what the database holds when the token isn't the stored one
+  // anymore, so the conditional update matches nothing
+  const refreshWith = async (replaced: object | null) => {
+    vi.mocked(getUserFromField)
+      .mockReset()
+      .mockResolvedValueOnce(expired as never)
+      .mockResolvedValueOnce(replaced as never);
+    vi.mocked(replaceTokens)
+      .mockReset()
+      .mockResolvedValue((replaced ? null : expired) as never);
+    vi.spyOn(spotifyProvider, "refresh").mockRejectedValue(
+      new HttpError({ status: 400, statusText: "", body: "invalid_grant" }),
+    );
+    const get = vi.fn(async () => ({ data: {} }));
+    const getHttpClient = vi
+      .spyOn(spotifyProvider, "getHttpClient")
+      .mockReturnValue({ get } as never);
+    await new SpotifyAPI(expired._id).raw("/me");
+    return getHttpClient;
+  };
+
+  test("doesn't log the user out when it was replaced meanwhile", async () => {
+    const getHttpClient = await refreshWith({ accessToken: "new access" });
+    expect(getHttpClient).toHaveBeenCalledWith("new access");
+  });
+
+  test("asks for a new login when it is still the stored one", async () => {
+    await expect(refreshWith(null)).rejects.toThrow(SpotifyReauthRequiredError);
+    expect(replaceTokens).toHaveBeenCalledWith(expired._id, "old refresh", {
+      accessToken: null,
+      refreshToken: null,
+      spotifyReauthRequired: true,
+    });
   });
 });

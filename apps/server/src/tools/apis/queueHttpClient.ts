@@ -36,6 +36,7 @@ export const requestSource = new AsyncLocalStorage<string>();
 interface HttpClientRequestConfig {
   method: string;
   url: string;
+  // Sent as JSON, URLSearchParams as a form
   data?: any;
   params?: Record<string, string>;
   headers?: Record<string, string>;
@@ -269,12 +270,12 @@ export class QueuedHttpClient {
       });
     }
 
+    const { data } = queueItem.config;
+    const jsonBody = data ? JSON.stringify(data) : undefined;
     const payload: RequestInit = {
       method: queueItem.config.method,
       headers: queueItem.config.headers,
-      body: queueItem.config.data
-        ? JSON.stringify(queueItem.config.data)
-        : undefined,
+      body: data instanceof URLSearchParams ? data : jsonBody,
       credentials: "include",
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     };

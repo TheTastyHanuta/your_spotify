@@ -57,6 +57,14 @@ export const storeInUser = <F extends keyof User>(
     returnDocument: "after",
   });
 
+// Only while refreshToken is still the stored one, null when it isn't: another
+// request refreshed it first, or the user logged in meanwhile
+export const replaceTokens = (
+  userId: User["_id"],
+  refreshToken: User["refreshToken"],
+  infos: Partial<User>,
+) => UserModel.findOneAndUpdate({ _id: userId, refreshToken }, infos);
+
 export const storeFirstListenedAtIfLess = async (
   userId: string,
   playedAt: Date,
