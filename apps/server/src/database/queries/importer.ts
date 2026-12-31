@@ -41,7 +41,8 @@ export const claimImporterState = (
 // Only a running import starts waiting, returns null for one paused meanwhile
 export const setImporterStateWaiting = (
   id: string,
-  rateLimitedUntil: Date,
+  // undefined when Spotify can't be reached, nobody knows until when
+  rateLimitedUntil: Date | undefined,
   slowdownMs: number,
   budgetWait: boolean,
 ) =>

@@ -42,7 +42,7 @@ Open the menu next to the import under **Settings → Account → Import data �
 Look at its status under **Import history**:
 
 - **In progress:** it is running. With a large history, the number can change slowly.
-- **Waiting for Spotify:** Spotify blocks requests at the moment. The import continues on its own a few minutes after the time shown, and then sends its requests more slowly.
+- **Waiting for Spotify:** Spotify blocks requests at the moment. The import continues on its own a few minutes after the time shown, and then sends its requests more slowly. Without a time, Spotify can't be reached: the import tries again every few minutes.
 - **Waiting for the daily request budget:** the server has used up its [requests for the day](/your_spotify/troubleshooting/#spotify-blocks-the-app). The import continues on its own.
 - **Paused:** someone paused it. Choose **Resume**.
 - **Failed:** see below.

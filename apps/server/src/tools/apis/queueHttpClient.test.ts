@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import {
   HttpError,
+  isOutage,
   QueuedHttpClientFactory,
   RateLimitedError,
   requestSource,
@@ -556,4 +557,22 @@ describe("queue order and throttling", () => {
     expect(await statuses(requests)).toEqual([200, 200]);
     expect(outcomes.map((o) => o.sentAt - START)).toEqual([0, 7000]);
   });
+});
+
+test("an outage is no answer or a gateway error, not an error of the request", async () => {
+  const errorOf = async (next: Reply) =>
+    (await settle(setup([next]).client.get("/a"))).error;
+
+  expect(isOutage(await errorOf(brokenBody()))).toBe(true);
+  expect(isOutage(await errorOf(reply(503)))).toBe(true);
+  expect(isOutage(new DOMException("", "TimeoutError"))).toBe(true);
+  // What Node's own fetch throws without a connection
+  const refused = new TypeError("fetch failed", {
+    cause: new Error("connect ECONNREFUSED"),
+  });
+  expect(isOutage(await errorOf(refused))).toBe(true);
+
+  expect(isOutage(await errorOf(reply(500)))).toBe(false);
+  expect(isOutage(await errorOf(tooMany("3600")))).toBe(false);
+  expect(isOutage(new TypeError("x is not a function"))).toBe(false);
 });
