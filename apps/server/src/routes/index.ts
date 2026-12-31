@@ -28,7 +28,7 @@ import {
 import { LoggedRequest, OptionalLoggedRequest } from "../tools/types";
 import { deleteUser } from "../tools/user";
 import { Version } from "../tools/version";
-import { toBoolean, toNumber } from "../tools/zod";
+import { objectId, timezone, toBoolean, toNumber } from "../tools/zod";
 
 export const router = Router();
 
@@ -51,8 +51,7 @@ const settingsSchema = z.object({
   metricUsed: z.enum(["number", "duration"]).optional(),
   darkMode: z.enum(["follow", "dark", "light"]).optional(),
   atmosphere: z.enum(["off", "auto", "snow"]).optional(),
-  timezone: z
-    .string()
+  timezone: timezone
     .nullable()
     .transform((e) => e ?? undefined)
     .optional(),
@@ -125,7 +124,7 @@ router.get("/accounts", isLoggedOrGuest, async (req, res) => {
     );
 });
 
-const setAdmin = z.object({ id: z.string() });
+const setAdmin = z.object({ id: objectId });
 
 const setAdminBody = z.object({ status: z.preprocess(toBoolean, z.boolean()) });
 
@@ -142,7 +141,7 @@ router.put("/admin/:id", logged, admin, async (req, res) => {
   res.status(204).end();
 });
 
-const deleteAccount = z.object({ id: z.string() });
+const deleteAccount = z.object({ id: objectId });
 
 router.delete("/account/:id", logged, admin, async (req, res) => {
   const { id } = validate(req.params, deleteAccount);
