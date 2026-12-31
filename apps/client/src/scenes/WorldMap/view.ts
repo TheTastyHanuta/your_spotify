@@ -19,6 +19,11 @@ export interface Place {
 
 // Past this the simplified borders look angular
 const MAX_ZOOM = 6;
+// How far the middle of the view may move per unit zoomed in: 0.5 would stop
+// at the edges of the whole view, below 1.03 the Americas would not fit
+const ROAM = 1.5;
+// In percent of the map's element
+const MAX_FADE = 5;
 
 // Widens a region to the shape of the map's element, so both show the same
 export function fitView(region: number[], { width, height }: Size): View {
@@ -39,10 +44,12 @@ export function fitView(region: number[], { width, height }: Size): View {
 
 // Zooms by a factor and brings what is at `from` to `to`: the same place for a
 // wheel, factor 1 for a drag, both for two fingers. whole is the view of the
-// whole world, which the result stays in.
+// whole world, where zooming out ends. The middle of the view stays over the
+// world, so every coast can be brought there.
 export function moveView(
   view: View,
   whole: View,
+  world: number[],
   factor: number,
   from: Place,
   to = from,
@@ -51,26 +58,39 @@ export function moveView(
     whole.width,
     Math.max(whole.width / MAX_ZOOM, view.width / factor),
   );
-  const height = (width * whole.height) / whole.width;
-  // A region at the edge of the world starts out reaching past it. That stays
-  // possible, but gets less while zooming out.
-  const past =
-    view.width < whole.width
-      ? Math.min(1, (whole.width - width) / (whole.width - view.width))
-      : 0;
-  const inside = (axis: "x" | "y", side: "width" | "height", size: number) => {
-    const start = whole[axis];
-    const end = start + whole[side];
-    const before = Math.max(0, start - view[axis]) * past;
-    const after = Math.max(0, view[axis] + view[side] - end) * past;
-    const wanted = view[axis] + from[axis] * view[side] - to[axis] * size;
-    return Math.max(start - before, Math.min(end + after - size, wanted));
+  // In this order it is exactly whole.height at the whole world
+  const height = (width / whole.width) * whole.height;
+  const start = (axis: "x" | "y", side: "width" | "height", size: number) => {
+    const middle = whole[axis] + whole[side] / 2;
+    const reach = Math.min(
+      world[side === "width" ? 2 : 3]! / 2,
+      (whole[side] - size) * ROAM,
+    );
+    const wanted =
+      view[axis] + from[axis] * view[side] + (0.5 - to[axis]) * size;
+    return (
+      Math.max(middle - reach, Math.min(middle + reach, wanted)) - size / 2
+    );
   };
   return {
-    x: inside("x", "width", width),
-    y: inside("y", "height", height),
+    x: start("x", "width", width),
+    y: start("y", "height", height),
     width,
     height,
+  };
+}
+
+// How deep each edge of the map fades out, in percent: as much as is cut off
+// there, so an edge of the world in view stays clear
+export function edgeFades(view: View, world: number[]) {
+  const [x, y, width, height] = world as [number, number, number, number];
+  const fade = (cut: number, size: number) =>
+    Math.max(0, Math.min(MAX_FADE, (cut / size) * 100));
+  return {
+    left: fade(view.x - x, view.width),
+    right: fade(x + width - view.x - view.width, view.width),
+    top: fade(view.y - y, view.height),
+    bottom: fade(y + height - view.y - view.height, view.height),
   };
 }
 
