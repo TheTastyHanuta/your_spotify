@@ -91,6 +91,17 @@ export class RateLimitedError extends HttpError {
   }
 }
 
+// The other side is down or can't be reached, so the same request works later.
+// Not a 500: Spotify can answer one item with it for good. The names are those
+// of Node's fetch: no connection, a broken off answer and our own timeout.
+export const isOutage = (e: unknown) =>
+  e instanceof HttpError
+    ? [502, 503, 504].includes(e.status)
+    : e instanceof Error &&
+      (e.name === "TimeoutError" ||
+        e.message === "fetch failed" ||
+        e.message === "terminated");
+
 const DEFAULT_RETRY_429_MAX_ATTEMPTS = 5;
 const DEFAULT_RETRY_AFTER_MS = 1000;
 // Longer Retry-After values are not waited for. Spotify bans apps for up to a

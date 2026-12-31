@@ -12,7 +12,11 @@ import {
 } from "../../database/queries/importer";
 import { getBudgetUsage } from "../../database/queries/spotifyUsage";
 import { User } from "../../database/schemas/user";
-import { RateLimitedError, requestSource } from "../apis/queueHttpClient";
+import {
+  isOutage,
+  RateLimitedError,
+  requestSource,
+} from "../apis/queueHttpClient";
 import {
   backgroundJob,
   BudgetExceededError,
@@ -24,6 +28,7 @@ import {
 } from "../apis/spotifyApi";
 import { logger } from "../logger";
 import { Metrics } from "../metrics";
+import { errorReason } from "../misc";
 import { BUDGET_RESUME_ROOM } from "../spotifyUsage/summary";
 import { clearCache } from "./cache";
 import { FullPrivacyImporter } from "./full_privacy";
@@ -319,6 +324,23 @@ async function startImport<T extends ImporterStateType>(
           `Import paused until Spotify stops blocking requests at ${e.until.toISOString()}, it resumes on its own a few minutes later with at least ${slowdownMs}ms between its requests`,
         );
       }
+      return;
+    }
+    if (existingState && isOutage(e)) {
+      const stateId = existingState._id.toString();
+      if (
+        await setImporterStateWaiting(
+          stateId,
+          undefined,
+          slowdownMsOf(existingState),
+          false,
+        )
+      ) {
+        scheduleResume(stateId);
+      }
+      logger.warn(
+        `[${user.username}]: ${name} import can't reach Spotify (${errorReason(e)}), it tries again on its own in a few minutes`,
+      );
       return;
     }
     if (existingState) {
