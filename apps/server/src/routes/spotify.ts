@@ -77,7 +77,7 @@ import {
 } from "../tools/middleware";
 import { uniq } from "../tools/misc";
 import { SpotifyRequest, LoggedRequest, Timesplit } from "../tools/types";
-import { spotifyId, toBoolean, toDate, toNumber } from "../tools/zod";
+import { objectId, spotifyId, toBoolean, toDate, toNumber } from "../tools/zod";
 
 export const router = Router();
 
@@ -182,12 +182,7 @@ router.get("/removed-listens", logged, async (req, res) => {
   res.status(200).send(tracks);
 });
 
-const listenIdsSchema = z.object({
-  ids: z
-    .array(z.string().regex(/^[0-9a-f]{24}$/))
-    .min(1)
-    .max(2000),
-});
+const listenIdsSchema = z.object({ ids: z.array(objectId).min(1).max(2000) });
 
 router.post("/listens/remove", logged, async (req, res) => {
   const { user } = req as LoggedRequest;
@@ -366,7 +361,7 @@ router.get("/top/ranks", isLoggedOrGuest, async (req, res) => {
 
 const collaborativeSchema = intervalPerSchema.merge(
   z.object({
-    otherIds: z.array(z.string()).min(1),
+    otherIds: z.array(objectId).min(1),
     mode: z.nativeEnum(CollaborativeMode),
   }),
 );
@@ -393,7 +388,7 @@ router.get(
       collaborativeSchema,
     );
     const result = await getCollaborativeBestSongs(
-      [user._id.toString(), ...otherIds.filter((e) => e.length > 0)],
+      [user._id.toString(), ...otherIds],
       start,
       end,
       mode,
@@ -501,7 +496,7 @@ const createPlaylistFromAffinity = z.object({
     ),
   }),
   nb: z.number(),
-  userIds: z.array(z.string()),
+  userIds: z.array(objectId),
   mode: z.nativeEnum(CollaborativeMode),
 });
 
