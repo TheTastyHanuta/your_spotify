@@ -49,6 +49,12 @@ export default createReducer(initialState, (builder) => {
   builder.addCase(checkLogged.fulfilled, (state, { payload }) => {
     state.user = payload;
     state.loaded = true;
+    // The server doesn't know the share link's token (anymore), so this is
+    // nobody or the user logged in here, not a guest
+    if (payload?.publicToken !== state.publicToken) {
+      state.publicToken = null;
+      api.publicToken = null;
+    }
     if (state.user) {
       state.user.isGuest = !!api.publicToken;
     }
