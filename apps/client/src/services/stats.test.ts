@@ -3,6 +3,8 @@ import { afterEach, describe, expect, test } from "vitest";
 import { getAppropriateTimesplitFromRange } from "./date";
 import {
   buildXYData,
+  durationTicks,
+  formatDurationTick,
   getLastPeriod,
   getPercentMore,
   msToDuration,
@@ -183,5 +185,47 @@ describe("buildXYData over a daylight saving change of the browser", () => {
       [3, 3],
       [4, 0],
     ]);
+  });
+});
+
+describe("labels of a time axis", () => {
+  const HOUR = 3600 * 1000;
+  const labels = (max: number) => durationTicks(max).map(formatDurationTick);
+
+  test("round steps from zero to above the highest value", () => {
+    expect(labels(3.31 * HOUR)).toStrictEqual(["0", "1h", "2h", "3h", "4h"]);
+    expect(labels(2.3 * HOUR)).toStrictEqual([
+      "0",
+      "30m",
+      "1h",
+      "1h 30m",
+      "2h",
+      "2h 30m",
+    ]);
+    expect(labels(18 * 60 * 1000)).toStrictEqual([
+      "0",
+      "5m",
+      "10m",
+      "15m",
+      "20m",
+    ]);
+    expect(labels(87 * HOUR)).toStrictEqual([
+      "0",
+      "20h",
+      "40h",
+      "60h",
+      "80h",
+      "100h",
+    ]);
+  });
+
+  test("no label comes twice, whatever the highest value is", () => {
+    for (let max = 1000; max < 5000 * HOUR; max *= 1.07) {
+      const all = labels(max);
+      expect(new Set(all).size).toBe(all.length);
+      expect(all.length).toBeGreaterThan(1);
+      expect(all.length).toBeLessThan(7);
+      expect(durationTicks(max).at(-1)).toBeGreaterThanOrEqual(max);
+    }
   });
 });

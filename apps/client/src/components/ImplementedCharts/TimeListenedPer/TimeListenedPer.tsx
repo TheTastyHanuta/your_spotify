@@ -7,6 +7,8 @@ import { useAPI } from "../../../services/hooks/hooks";
 import { selectRawIntervalDetail } from "../../../services/redux/modules/user/selector";
 import {
   buildXYData,
+  durationTicks,
+  formatDurationTick,
   formatXAxisDateTooltip,
   msToMinutes,
   useFormatXAxis,
@@ -37,12 +39,7 @@ export default function TimeListenedPer({ className }: TimeListenedPerProps) {
   );
 
   const formatX = useFormatXAxis(data);
-  // Hours once a bucket holds more than two of them
   const maxY = Math.max(0, ...data.map((d) => d.y ?? 0));
-  const formatY = (value: number) =>
-    maxY > 2 * 3600 * 1000
-      ? `${Math.round(value / 3600000)}h`
-      : `${msToMinutes(value)}m`;
   const tooltipValue = (_: any, value: any) =>
     `${msToMinutes(value)} minutes listened`;
 
@@ -72,7 +69,8 @@ export default function TimeListenedPer({ className }: TimeListenedPerProps) {
       <Line
         data={data}
         xFormat={formatX}
-        yFormat={formatY}
+        yTicks={durationTicks(maxY)}
+        yFormat={formatDurationTick}
         customTooltip={
           <Tooltip title={formatXAxisDateTooltip} value={tooltipValue} />
         }
