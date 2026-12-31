@@ -242,7 +242,7 @@ router.get("/listened_to", isLoggedOrGuest, async (req, res) => {
   const { user } = req as LoggedRequest;
   const { start, end } = validate(req.query, interval);
 
-  const result = await getSongsPer(user, start, end);
+  const result = await getSongsPer(user, start, end, Timesplit.all);
   if (result.length > 0) {
     res.status(200).send({ count: result[0].count });
     return;
