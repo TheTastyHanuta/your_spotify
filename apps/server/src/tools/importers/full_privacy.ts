@@ -16,6 +16,7 @@ import {
   setImporterStateLookups,
 } from "../../database/queries/importer";
 import {
+  getIdsWithIsrc,
   getIsrcLookups,
   storeIsrcLookup,
 } from "../../database/queries/isrcMerge";
@@ -32,7 +33,7 @@ import {
 } from "../../spotify/dbTools";
 import { SpotifyAPI } from "../apis/spotifyApi";
 import { artistBlacklistMark } from "../blacklist";
-import { isrcOf } from "../isrc";
+import { isrcToStore } from "../isrc";
 import { logger } from "../logger";
 import { minOfArray, retryPromise } from "../misc";
 import { Unpack } from "../types";
@@ -561,7 +562,18 @@ export class FullPrivacyImporter implements HistoryImporter<"full-privacy"> {
         id,
         track ? { exists: true, track } : { exists: false },
       );
-      const isrc = isrcOf(track) ?? null;
+      const isrc = await isrcToStore(track, getIdsWithIsrc, async (knownId) => {
+        const [known] = await this.search([knownId]);
+        return known;
+      });
+      // Asking on would store nothing, and every start of the import would
+      // spend its requests on the same songs again
+      if (isrc === undefined) {
+        logger.warn(
+          "Import: Spotify's answers contain no ISRCs, plays of other versions of a song may be imported twice",
+        );
+        break;
+      }
       await storeIsrcLookup(id, isrc);
       isrcs.set(id, isrc);
     }

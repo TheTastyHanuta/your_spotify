@@ -55,6 +55,14 @@ describe("lookupPhase and lookupControl", () => {
       "Restart",
     ],
     [
+      "Spotify sends no ISRCs",
+      job({ stoppedReason: "no-isrcs" }),
+      5,
+      false,
+      "no-isrcs",
+      "Restart",
+    ],
+    [
       "paused with songs left",
       job({ stoppedReason: "paused" }),
       5,

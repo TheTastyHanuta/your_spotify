@@ -19,6 +19,8 @@ export const IsrcLookupSchema = new Schema<IsrcLookup>({
 export type IsrcMergeStoppedReason =
   | "reauth"
   | "user-missing"
+  // Spotify's answers came without ISRCs, also for songs known to have one
+  | "no-isrcs"
   | "paused"
   // Created by a merge, the lookups were never started
   | "not-started";
@@ -52,7 +54,7 @@ export const IsrcMergeJobSchema = new Schema<IsrcMergeJob>({
   budgetWait: Boolean,
   stoppedReason: {
     type: String,
-    enum: ["reauth", "user-missing", "paused", "not-started"],
+    enum: ["reauth", "user-missing", "no-isrcs", "paused", "not-started"],
   },
   applying: { type: Boolean, default: false },
   lastApply: new Schema<IsrcMergeApplyResult>(

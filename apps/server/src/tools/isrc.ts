@@ -9,6 +9,29 @@ export const isrcOf = (
   track: { external_ids?: { isrc?: string } } | null | undefined,
 ) => normalizeIsrc(track?.external_ids?.isrc);
 
+type TrackAnswer = { external_ids?: { isrc?: string } } | undefined;
+
+// What a lookup may store for good: the ISRC, or null when the song has none
+// or isn't on Spotify. Spotify marks external_ids as deprecated, so an answer
+// without an ISRC is checked against songs known to have one: undefined when
+// they come without it too, which says nothing about the song.
+export async function isrcToStore(
+  track: TrackAnswer,
+  getKnownIds: () => Promise<string[]>,
+  getTrack: (id: string) => Promise<TrackAnswer>,
+) {
+  const isrc = isrcOf(track);
+  if (isrc || !track) {
+    return isrc ?? null;
+  }
+  for (const id of await getKnownIds()) {
+    if (isrcOf(await getTrack(id))) {
+      return null;
+    }
+  }
+  return undefined;
+}
+
 interface StoredIsrc {
   id: string;
   isrc: string;

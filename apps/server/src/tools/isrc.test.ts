@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { isrcOf, normalizeIsrc, planIsrcNormalization } from "./isrc";
+import {
+  isrcOf,
+  isrcToStore,
+  normalizeIsrc,
+  planIsrcNormalization,
+} from "./isrc";
 
 describe("normalizeIsrc", () => {
   it("uppercases and drops separators", () => {
@@ -24,6 +29,52 @@ describe("isrcOf", () => {
     );
     expect(isrcOf({ external_ids: {} })).toBeUndefined();
     expect(isrcOf(undefined)).toBeUndefined();
+  });
+});
+
+describe("isrcToStore", () => {
+  const withIsrc = { external_ids: { isrc: "USABC1234567" } };
+  // Spotify's answers for the songs known to have an ISRC
+  const store = async (
+    track: Parameters<typeof isrcToStore>[0],
+    known: Parameters<typeof isrcToStore>[0][] = [],
+  ) => {
+    const asked: string[] = [];
+    const isrc = await isrcToStore(
+      track,
+      async () => known.map((_, index) => String(index)),
+      async (id) => {
+        asked.push(id);
+        return known[Number(id)];
+      },
+    );
+    return { isrc, asked };
+  };
+
+  it("needs no check for an ISRC or a song that isn't on Spotify", async () => {
+    expect(await store(withIsrc, [withIsrc])).toStrictEqual({
+      isrc: "USABC1234567",
+      asked: [],
+    });
+    expect(await store(undefined, [withIsrc])).toStrictEqual({
+      isrc: null,
+      asked: [],
+    });
+  });
+
+  it("gives null when another song still comes with its ISRC", async () => {
+    for (const track of [{}, { external_ids: {} }]) {
+      expect(
+        await store(track, [undefined, {}, withIsrc, withIsrc]),
+      ).toStrictEqual({ isrc: null, asked: ["0", "1", "2"] });
+    }
+  });
+
+  it("gives undefined when no song comes with an ISRC", async () => {
+    for (const track of [{}, { external_ids: {} }]) {
+      expect((await store(track, [{}, undefined])).isrc).toBeUndefined();
+      expect((await store(track)).isrc).toBeUndefined();
+    }
   });
 });
 

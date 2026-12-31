@@ -380,7 +380,12 @@ export interface IsrcMergeState {
   job: {
     rateLimitedUntil?: string;
     budgetWait?: boolean;
-    stoppedReason?: "reauth" | "user-missing" | "paused" | "not-started";
+    stoppedReason?:
+      | "reauth"
+      | "user-missing"
+      | "no-isrcs"
+      | "paused"
+      | "not-started";
     applying: boolean;
     lastApply?: { at: string; tracksMerged: number; listensRepointed: number };
   } | null;

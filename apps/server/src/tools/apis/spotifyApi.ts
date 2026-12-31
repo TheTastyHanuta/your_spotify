@@ -136,7 +136,8 @@ const sleepUnlessWoken = (ms: number) =>
 // normal speed taking every turn would hold it back for good. The wait is cut
 // short by wakeBackgroundWaiters, so a paused import stops at once.
 // shortcut: the ISRC lookups' pause and "an import started" are only checked
-// before a lookup, so one that waited may send one request after them; pass a
+// before a lookup, so one that waited may send its request after them, and the
+// ones that check a missing ISRC; pass a
 // stop check in BackgroundJob if long waits make that matter.
 export async function waitForBackgroundTurn(
   job: BackgroundJob,
