@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import { ReactNode } from "react";
+import { ReactNode, useState } from "react";
 import { useSelector } from "react-redux";
 
 import {
@@ -81,24 +81,31 @@ export default function PageHero({
   // Spotify lists images largest first; the smallest is enough for a colour
   useApplyTint(useCoverColor(tintImages.map((image) => image?.at(-1)?.url)));
 
+  // E.g. a profile picture on Facebook's servers, which the page may not load
+  const smallest = images?.at(-1)?.url;
+  const [failedImage, setFailedImage] = useState<string>();
+  const hasImage = smallest !== undefined && smallest !== failedImage;
+
   const changeInterval = (newInterval: IntervalDetail) => {
     dispatch(setDataInterval(intervalDetailToRedux(newInterval)));
   };
 
   const coverClass = clsx(s.cover, round && s.round);
-  const cover = images?.length ? (
-    <IdealImage
-      images={images}
-      size={compact ? 56 : round ? 150 : 112}
-      className={s.image}
-      alt=""
-    />
-  ) : (
-    // The name's initial, like the account avatar
-    <div className={s.nocover} aria-hidden>
-      {nameText?.[0]?.toUpperCase()}
-    </div>
-  );
+  const cover =
+    images && hasImage ? (
+      <IdealImage
+        images={images}
+        size={compact ? 56 : round ? 150 : 112}
+        className={s.image}
+        alt=""
+        onError={() => setFailedImage(smallest)}
+      />
+    ) : (
+      // The name's initial, like the account avatar
+      <div className={s.nocover} aria-hidden>
+        {nameText?.[0]?.toUpperCase()}
+      </div>
+    );
 
   return (
     <>

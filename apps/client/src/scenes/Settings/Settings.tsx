@@ -84,7 +84,9 @@ export default function Settings() {
         nameText={user.username}
         meta={
           sme && !isPublic
-            ? `Linked to ${sme.display_name} on Spotify · ${sme.product}`
+            ? [`Linked to ${sme.display_name} on Spotify`, sme.product]
+                .filter(Boolean)
+                .join(" · ")
             : undefined
         }
       />

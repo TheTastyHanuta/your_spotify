@@ -15,8 +15,12 @@ export default function SpotifyAccountInfos({
         left="Spotify ID"
         right={<span className="num">{spotifyAccount.id}</span>}
       />
-      <SettingLine left="Email" right={spotifyAccount.email} />
-      <SettingLine left="Plan" right={spotifyAccount.product} />
+      {spotifyAccount.email && (
+        <SettingLine left="Email" right={spotifyAccount.email} />
+      )}
+      {spotifyAccount.product && (
+        <SettingLine left="Plan" right={spotifyAccount.product} />
+      )}
     </Section>
   );
 }
