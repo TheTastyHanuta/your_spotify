@@ -56,14 +56,14 @@ export class Spotify implements Provider {
     const { data } = await this.client.post<TokenResponse>(
       "https://accounts.spotify.com/api/token",
       {
-        params: {
+        data: new URLSearchParams({
           grant_type: "authorization_code",
           code,
           redirect_uri: this.redirectUri,
           client_id: this.clientId,
           client_secret: this.clientSecret,
           state,
-        },
+        }),
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
       },
     );
@@ -75,7 +75,10 @@ export class Spotify implements Provider {
     const { data } = await this.client.post<TokenResponse>(
       "https://accounts.spotify.com/api/token",
       {
-        params: { grant_type: "refresh_token", refresh_token: refresh },
+        data: new URLSearchParams({
+          grant_type: "refresh_token",
+          refresh_token: refresh,
+        }),
         headers: {
           "Content-Type": "application/x-www-form-urlencoded",
           Authorization: `Basic ${Buffer.from(

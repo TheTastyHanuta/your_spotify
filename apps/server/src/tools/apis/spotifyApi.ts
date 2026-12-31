@@ -2,7 +2,7 @@ import { AsyncLocalStorage } from "async_hooks";
 
 import { Types } from "mongoose";
 
-import { getUserFromField, storeInUser } from "../../database";
+import { getUserFromField, replaceTokens } from "../../database";
 import { getBudgetUsage } from "../../database/queries/spotifyUsage";
 import { SpotifyAlbum } from "../../database/schemas/album";
 import { SpotifyArtist } from "../../database/schemas/artist";
@@ -178,21 +178,28 @@ export class SpotifyAPI {
   constructor(private readonly userId: string) {}
 
   // The account cannot authenticate on its own anymore. Discard what is left
-  // and flag it, so the client knows to ask for a Spotify reconnection.
+  // and flag it, so the client knows to ask for a Spotify reconnection. Returns
+  // the access token instead when the refused tokens were replaced meanwhile.
   private async requireReauth(user: User) {
     const { _id: userId, username } = user;
+    const flagged = await replaceTokens(userId, user.refreshToken, {
+      accessToken: null,
+      refreshToken: null,
+      spotifyReauthRequired: true,
+    });
+    if (!flagged) {
+      const current = await getUserFromField("_id", userId, true);
+      if (current?.accessToken) {
+        return current.accessToken;
+      }
+    }
     // Flagged accounts still get here from API routes
     if (!user.spotifyReauthRequired) {
       logger.warn(
         `[${username}]: Spotify login is no longer valid, listens are not recorded until this user logs in again`,
       );
     }
-    await storeInUser("_id", userId, {
-      accessToken: null,
-      refreshToken: null,
-      spotifyReauthRequired: true,
-    });
-    return new SpotifyReauthRequiredError(username);
+    throw new SpotifyReauthRequiredError(username);
   }
 
   private async checkToken() {
@@ -224,7 +231,7 @@ export class SpotifyAPI {
       if (!token) {
         // Nothing left to refresh with, which is how accounts that were
         // discarded before the flag existed present themselves.
-        throw await this.requireReauth(user);
+        return spotifyProvider.getHttpClient(await this.requireReauth(user));
       }
       let infos;
       try {
@@ -237,17 +244,17 @@ export class SpotifyAPI {
         ) {
           // Spotify expires refresh tokens six months after the authorization
           // and asks us to discard them instead of retrying.
-          throw await this.requireReauth(user);
+          return spotifyProvider.getHttpClient(await this.requireReauth(user));
         }
         throw e;
       }
 
-      await storeInUser("_id", user._id, infos);
+      await replaceTokens(user._id, token, infos);
       logger.debug(`Refreshed token for ${user.username}`);
       access = infos.accessToken;
     }
     if (!access) {
-      throw await this.requireReauth(user);
+      access = await this.requireReauth(user);
     }
     return spotifyProvider.getHttpClient(access);
   }
