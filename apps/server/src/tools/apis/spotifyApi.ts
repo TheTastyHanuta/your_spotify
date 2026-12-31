@@ -289,7 +289,7 @@ export class SpotifyAPI {
       const chk = chunks[i]!;
 
       const client = await this.checkToken();
-      await client.post(`/playlists/${id}/tracks`, {
+      await client.post(`/playlists/${id}/items`, {
         data: { uris: chk.map((trackId) => `spotify:track:${trackId}`) },
       });
     }

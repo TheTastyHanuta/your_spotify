@@ -166,9 +166,9 @@ test("endpoints lose IDs and query, other hosts keep theirs", () => {
   ).toBe("/users/{id}/playlists");
   expect(
     endpointOf(
-      "https://api.spotify.com/v1/playlists/37i9dQZF1DXcBWIGoYBM5M/tracks",
+      "https://api.spotify.com/v1/playlists/37i9dQZF1DXcBWIGoYBM5M/items",
     ),
-  ).toBe("/playlists/{id}/tracks");
+  ).toBe("/playlists/{id}/items");
   expect(endpointOf("https://accounts.spotify.com/api/token")).toBe(
     "accounts.spotify.com/api/token",
   );
