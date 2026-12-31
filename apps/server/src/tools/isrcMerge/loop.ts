@@ -1,7 +1,9 @@
 import { getUserFromField } from "../../database";
 import {
+  getIdsWithIsrc,
   getIsrcMergeJob,
   getTrackIdsToLookUp,
+  stopIsrcMergeJobWithoutIsrcs,
   storeIsrcLookup,
   updateIsrcMergeJob,
 } from "../../database/queries/isrcMerge";
@@ -17,7 +19,7 @@ import {
 } from "../apis/spotifyApi";
 import { SpotifyReauthRequiredError } from "../errors/Spotify";
 import { isAnyImportRunning } from "../importers/importer";
-import { isrcOf } from "../isrc";
+import { isrcToStore } from "../isrc";
 import { logger } from "../logger";
 import { wait } from "../misc";
 
@@ -68,7 +70,18 @@ async function lookUpBatch() {
           }
           // Spotify answers 404 for tracks it does not have anymore
           const track = await spotifyApi.getTrack(id);
-          await storeIsrcLookup(id, isrcOf(track) ?? null);
+          const isrc = await isrcToStore(track, getIdsWithIsrc, (knownId) =>
+            spotifyApi.getTrack(knownId),
+          );
+          if (isrc === undefined) {
+            if (await stopIsrcMergeJobWithoutIsrcs(job.startedBy)) {
+              logger.warn(
+                "[isrc] lookups stopped, Spotify's answers contain no ISRCs",
+              );
+            }
+            return;
+          }
+          await storeIsrcLookup(id, isrc);
           // The first answer ends a wait, so the panel stops showing it
           if (done === 0 && job.rateLimitedUntil) {
             await updateIsrcMergeJob({
@@ -79,7 +92,9 @@ async function lookUpBatch() {
         }
       }),
     );
-    logger.info(`[isrc] looked up ${done} tracks on Spotify`);
+    if (done > 0) {
+      logger.info(`[isrc] looked up ${done} tracks on Spotify`);
+    }
     return 0;
   } catch (e) {
     if (e instanceof BudgetExceededError) {

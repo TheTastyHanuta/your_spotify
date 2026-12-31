@@ -52,6 +52,30 @@ export const getTrackIdsToLookUp = async (limit: number) => {
   return tracks.map((track) => track.id);
 };
 
+// Songs from the examples in Spotify's API reference, for a server that knows
+// no ISRC yet, like one that comes from the original project, or whose own
+// songs below are gone from Spotify
+const EXAMPLE_IDS = ["11dFghVXANMlKmJXsNCbNl", "7ouMYWpwJ422jRcDASZB7P"];
+
+// A few songs known to have an ISRC: the newest lookup and the newest track,
+// because new ones are the most likely to still be on Spotify. The ISRCs of
+// lookups reach the tracks only when the merge is applied.
+export const getIdsWithIsrc = async () => {
+  const [lookup, track] = await Promise.all([
+    IsrcLookupModel.findOne({ isrc: { $gt: "" } }, { trackId: 1 })
+      .sort({ _id: -1 })
+      .lean(),
+    TrackModel.findOne(
+      { isrc: { $gt: "" }, mergedInto: { $exists: false } },
+      { id: 1 },
+    )
+      .sort({ _id: -1 })
+      .lean(),
+  ]);
+  const known = [lookup?.trackId, track?.id].filter((id) => id !== undefined);
+  return [...new Set([...known, ...EXAMPLE_IDS])];
+};
+
 export const storeIsrcLookup = async (trackId: string, isrc: string | null) => {
   await IsrcLookupModel.updateOne(
     { trackId },
@@ -125,6 +149,17 @@ export const pauseIsrcMergeJob = () =>
     { ...JOB, stoppedReason: { $exists: false } },
     { $set: { stoppedReason: "paused" } },
   );
+
+// Leaves the job alone when it was paused or restarted by another admin since
+export const stopIsrcMergeJobWithoutIsrcs = async (
+  startedBy: Types.ObjectId,
+) => {
+  const { modifiedCount } = await IsrcMergeJobModel.updateOne(
+    { ...JOB, startedBy, stoppedReason: { $exists: false } },
+    { $set: { stoppedReason: "no-isrcs" } },
+  );
+  return modifiedCount > 0;
+};
 
 export const updateIsrcMergeJob = (update: UpdateQuery<IsrcMergeJob>) =>
   IsrcMergeJobModel.updateOne(JOB, update);

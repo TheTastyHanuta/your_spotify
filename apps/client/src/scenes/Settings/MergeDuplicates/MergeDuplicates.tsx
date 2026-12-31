@@ -93,6 +93,8 @@ function lookupStatus(
       return "Stopped: the Spotify login of the admin who started it expired. Log in again, then restart";
     case "user-missing":
       return "Stopped: the admin who started it was deleted. Restart it";
+    case "no-isrcs":
+      return "Stopped: Spotify's answers contain no ISRCs at the moment. Restart it later to try again";
     case "paused":
       return progress.remaining === 0 ? (
         "Paused, nothing left to look up"
@@ -135,6 +137,7 @@ const PHASE_NAMES: Record<LookupPhase, string> = {
   "not-started": "Lookup not running",
   reauth: "Lookup stopped",
   "user-missing": "Lookup stopped",
+  "no-isrcs": "Lookup stopped",
   paused: "Lookup paused",
   idle: "Nothing left to look up",
   "budget-wait": "Lookup waiting",

@@ -1,4 +1,5 @@
 import { AlbumTracklistModel, TrackModel } from "../../database/Models";
+import { getIdsWithIsrc } from "../../database/queries/isrcMerge";
 import { AlbumTracklistEntry } from "../../database/schemas/albumTracklist";
 import {
   getTracksAlbumsArtists,
@@ -6,7 +7,7 @@ import {
 } from "../../spotify/dbTools";
 import { requestSource } from "../apis/queueHttpClient";
 import { SpotifyAlbumTrack, SpotifyAPI } from "../apis/spotifyApi";
-import { isrcOf } from "../isrc";
+import { isrcToStore } from "../isrc";
 import { logger } from "../logger";
 import { wait } from "../misc";
 import { isrcCandidates } from "./match";
@@ -84,7 +85,13 @@ async function lookUpIsrcs(
     // A 400 or 404 is "no such song" for good, as in the ISRC merge; anything
     // else throws and a later view asks again
     const track = await api.getTrack(entry.id);
-    const isrc = isrcOf(track) ?? null;
+    const isrc = await isrcToStore(track, getIdsWithIsrc, (id) =>
+      api.getTrack(id),
+    );
+    // No ISRCs for any song at the moment, a later view asks again
+    if (isrc === undefined) {
+      return;
+    }
     // Saved first: the album page matches by it even if storing the version
     // below fails, and Spotify is not asked again
     await AlbumTracklistModel.updateOne(

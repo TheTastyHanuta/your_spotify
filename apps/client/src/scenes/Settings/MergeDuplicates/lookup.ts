@@ -6,6 +6,7 @@ export type LookupPhase =
   | "not-started"
   | "reauth"
   | "user-missing"
+  | "no-isrcs"
   | "paused"
   // On with nothing left, it checks for new songs now and then
   | "idle"
@@ -44,6 +45,7 @@ export function lookupControl(phase: LookupPhase) {
       return { label: "Resume", pause: false };
     case "reauth":
     case "user-missing":
+    case "no-isrcs":
       return { label: "Restart", pause: false };
     default:
       return { label: "Pause", pause: true };
