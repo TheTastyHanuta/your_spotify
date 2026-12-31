@@ -119,7 +119,7 @@ router.get("/accounts", isLoggedOrGuest, async (req, res) => {
       users.map((account) => ({
         id: account._id.toString(),
         username: account.username,
-        admin: account.admin,
+        admin: isGuest ? undefined : account.admin,
         firstListenedAt: account.firstListenedAt,
       })),
     );
