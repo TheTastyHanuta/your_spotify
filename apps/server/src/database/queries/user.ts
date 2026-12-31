@@ -163,7 +163,8 @@ export const getPossibleDuplicates = async (
   offset: number,
 ) => {
   return InfosModel.aggregate([
-    { $match: { owner: new Types.ObjectId(userId) } },
+    // The later copy is deleted, which must not be the only one that counts
+    { $match: { owner: new Types.ObjectId(userId), ...notRemoved } },
     { $sort: { played_at: 1 } },
     { $skip: offset },
     { $limit: count },
