@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
 import { useLocation, useSearchParams } from "react-router-dom";
 
@@ -35,7 +35,9 @@ export default function Wrapper() {
   const [query, setQuery] = useSearchParams();
   const { pathname } = useLocation();
 
-  const urlToken = query.get("token");
+  // Read once, the URL follows the store afterwards: a logout or a token that
+  // is no longer valid must not bring it back
+  const [urlToken] = useState(() => query.get("token"));
 
   useEffect(() => {
     dispatch(
@@ -59,8 +61,12 @@ export default function Wrapper() {
     }
     setQuery(
       (prev) => {
-        // Read once by the effects above on the first render
-        prev.delete("token");
+        // A share link's token stays too, so a reload or bookmark still works
+        if (publicToken) {
+          prev.set("token", publicToken);
+        } else {
+          prev.delete("token");
+        }
         INTERVAL_FIELDS.forEach((field) => prev.delete(field));
         Object.entries(
           detailIntervalToQuery(intervalDetail, GLOBAL_PREFIX),
@@ -69,7 +75,7 @@ export default function Wrapper() {
       },
       { replace: true },
     );
-  }, [intervalDetail, pathname, setQuery]);
+  }, [intervalDetail, pathname, publicToken, setQuery]);
 
   useEffect(() => {
     // A custom range does not move with the current time
@@ -102,10 +108,8 @@ export default function Wrapper() {
       await dispatch(checkLogged());
       await dispatch(getSettings());
     }
-    if (!publicToken) {
-      init().catch(console.error);
-    }
-  }, [dispatch, publicToken, urlToken]);
+    init().catch(console.error);
+  }, [dispatch, urlToken]);
 
   useEffect(() => {
     async function init() {
