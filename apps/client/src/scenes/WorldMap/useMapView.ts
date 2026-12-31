@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { type Region, type World } from "./map";
 import {
+  edgeFades,
   fitView,
   isClosest,
   isWhole,
@@ -56,8 +57,11 @@ export function useMapView(
       "viewBox",
       `${view.x} ${view.y} ${view.width} ${view.height}`,
     );
-    // The edges fade out as soon as something is cut off there
-    element.dataset.whole = String(view.width > whole!.width * 0.95);
+    for (const [edge, fade] of Object.entries(
+      edgeFades(view, world.views.World),
+    )) {
+      element.style.setProperty(`--fade-${edge}`, `${fade}%`);
+    }
     const placed = placedFor.current;
     if (placed) {
       const scale = placed.width / view.width;
@@ -113,7 +117,14 @@ export function useMapView(
   function moveBy(factor: number, from: Place, to?: Place) {
     if (!live.current || !whole) return;
     stop();
-    const view = moveView(live.current, whole, factor, from, to);
+    const view = moveView(
+      live.current,
+      whole,
+      world.views.World,
+      factor,
+      from,
+      to,
+    );
     write(view);
     leaveRegion(view);
     rest.current = setTimeout(() => arrive(view), REST_MS);
@@ -121,10 +132,13 @@ export function useMapView(
 
   function zoom(direction: 1 | -1) {
     if (!live.current || !whole) return;
-    const view = moveView(live.current, whole, BUTTON_FACTOR ** direction, {
-      x: 0.5,
-      y: 0.5,
-    });
+    const view = moveView(
+      live.current,
+      whole,
+      world.views.World,
+      BUTTON_FACTOR ** direction,
+      { x: 0.5, y: 0.5 },
+    );
     leaveRegion(view);
     animate(view, BUTTON_MS);
   }
@@ -143,23 +157,28 @@ export function useMapView(
     if (!whole) return;
     // leaveRegion changed the region itself, the map is already on its way
     if (region === shownRegion.current && size === shownSize.current) return;
-    if (region && region !== shownRegion.current && live.current) {
+    const chosen = region !== shownRegion.current;
+    shownRegion.current = region;
+    shownSize.current = size;
+    if (region && chosen && live.current) {
       setTravelling(true);
       animate(fitView(world.views[region], size), REGION_MS);
     } else {
       stop();
       const { x, y, width, height } = live.current ?? whole;
-      arrive(
-        region
-          ? fitView(world.views[region], size)
-          : moveView(fitView([x, y, width, height], size), whole, 1, {
-              x: 0,
-              y: 0,
-            }),
-      );
+      const view = region
+        ? fitView(world.views[region], size)
+        : moveView(
+            fitView([x, y, width, height], size),
+            whole,
+            world.views.World,
+            1,
+            { x: 0, y: 0 },
+          );
+      arrive(view);
+      // A narrower map can end up showing the whole world
+      if (!region) leaveRegion(view);
     }
-    shownRegion.current = region;
-    shownSize.current = size;
     // Only a new region or size moves the map
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [world, region, size]);

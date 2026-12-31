@@ -77,20 +77,26 @@ button.zoomButton:focus-visible {
   outline-offset: -2px;
 }
 
-/* A zoomed region fades out at the edges */
+/* An edge fades out where the world is cut off (edgeFades in view.ts) */
 .svg {
   display: block;
   width: 100%;
   height: 100%;
   mask:
-    linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent),
-    linear-gradient(transparent, #000 4%, #000 94%, transparent);
+    linear-gradient(
+      90deg,
+      transparent,
+      #000 var(--fade-left, 0%),
+      #000 calc(100% - var(--fade-right, 0%)),
+      transparent
+    ),
+    linear-gradient(
+      transparent,
+      #000 var(--fade-top, 0%),
+      #000 calc(100% - var(--fade-bottom, 0%)),
+      transparent
+    );
   mask-composite: intersect;
-}
-
-/* The whole world is never cut */
-.svg[data-whole="true"] {
-  mask: none;
 }
 
 /* Opaque: the hero's gradient would show through and make the countries
