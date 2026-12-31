@@ -1,7 +1,6 @@
 import { resolveEntries } from "../../tools/albumTracklist/match";
 import { primaryIdOf } from "../../tools/canonicalTracks";
-import { escapeRegExp } from "../../tools/misc";
-import { bestNameMatches } from "../../tools/search";
+import { bestNameMatches, nameHolding } from "../../tools/search";
 import {
   AlbumModel,
   AlbumTracklistModel,
@@ -16,9 +15,7 @@ export const getAlbums = (albumsId: string[]) =>
   AlbumModel.find({ id: { $in: albumsId } });
 
 export const searchAlbum = async (str: string) => {
-  const albums = await AlbumModel.find({
-    name: { $regex: new RegExp(escapeRegExp(str), "i") },
-  });
+  const albums = await AlbumModel.find({ name: { $regex: nameHolding(str) } });
   return AlbumModel.populate(bestNameMatches(albums, str), {
     path: "full_artists",
   });

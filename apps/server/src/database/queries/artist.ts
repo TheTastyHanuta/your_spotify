@@ -1,5 +1,4 @@
-import { escapeRegExp } from "../../tools/misc";
-import { bestNameMatches } from "../../tools/search";
+import { bestNameMatches, nameHolding } from "../../tools/search";
 import { ArtistModel, InfosModel } from "../Models";
 import { notRemoved } from "../schemas/info";
 import { User } from "../schemas/user";
@@ -13,7 +12,7 @@ export const getArtists = (artistIds: string[]) =>
 // artistIds keeps featured artists searchable, like before that job worked.
 export const searchArtist = async (user: User, str: string) => {
   const artists = await ArtistModel.find({
-    name: { $regex: new RegExp(escapeRegExp(str), "i") },
+    name: { $regex: nameHolding(str) },
   });
   const listened = new Set<string>(
     await InfosModel.distinct("artistIds", {

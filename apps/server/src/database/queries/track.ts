@@ -1,5 +1,4 @@
-import { escapeRegExp } from "../../tools/misc";
-import { bestNameMatches } from "../../tools/search";
+import { bestNameMatches, nameHolding } from "../../tools/search";
 import { InfosModel, TrackModel } from "../Models";
 import { notRemoved } from "../schemas/info";
 import { Track } from "../schemas/track";
@@ -11,7 +10,7 @@ export const getTracks = (tracksId: string[]) =>
 // Only the best matches get their album and artists
 export const searchTrack = async (str: string) => {
   const tracks = await TrackModel.find({
-    name: { $regex: new RegExp(escapeRegExp(str), "i") },
+    name: { $regex: nameHolding(str) },
     mergedInto: { $exists: false },
   });
   return TrackModel.populate(bestNameMatches(tracks, str), [
