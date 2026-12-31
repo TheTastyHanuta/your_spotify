@@ -82,6 +82,7 @@ export default function PageHero({
   useApplyTint(useCoverColor(tintImages.map((image) => image?.at(-1)?.url)));
 
   // E.g. a profile picture on Facebook's servers, which the page may not load
+  const smallest = images?.at(-1)?.url;
   const [failedImage, setFailedImage] = useState<string>();
   const hasImage = smallest !== undefined && smallest !== failedImage;
 
