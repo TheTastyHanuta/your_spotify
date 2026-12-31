@@ -1,3 +1,5 @@
+import { keepFor } from "../keepFor";
+import { logger } from "../logger";
 import { Version } from "../version";
 import { githubHttpClientFactory } from "./queuedHttpClient.providers";
 
@@ -67,7 +69,19 @@ export class GithubAPI {
     return releases;
   }
 
-  static async lastVersion() {
+  // Anyone can ask for it, so GitHub is asked once an hour at most, also when
+  // it fails
+  static lastVersion = keepFor(60 * 60 * 1000, () =>
+    GithubAPI.readVersion().catch((error: unknown) => {
+      // Being offline is no reason to not show this version
+      logger.warn(
+        `Could not ask GitHub for a newer version: ${error instanceof Error ? error.message : error}`,
+      );
+      return undefined;
+    }),
+  );
+
+  private static async readVersion() {
     const lastGithubTag = (await this.releases()).sort(
       (a, b) =>
         new Date(b.published_at).getTime() - new Date(a.published_at).getTime(),
