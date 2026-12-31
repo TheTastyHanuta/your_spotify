@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { bestNameMatches } from "./search";
+import { bestNameMatches, nameHolding } from "./search";
 
 const names = (items: { name: string }[]) => items.map((item) => item.name);
 const of = (...list: string[]) => list.map((name) => ({ name }));
@@ -52,4 +52,24 @@ test("exact matches are never cut, the others still are", () => {
 test("items come back whole", () => {
   const item = { name: "Muse", id: "x" };
   expect(bestNameMatches([item], "muse")[0]).toBe(item);
+});
+
+test("accents, joined letters and apostrophes don't matter", () => {
+  const found = (query: string, ...list: string[]) =>
+    list.filter((name) => nameHolding(query).test(name));
+  expect(found("BEYONCE", "Beyoncé", "Bey")).toStrictEqual(["Beyoncé"]);
+  expect(found("beyoncé", "Beyonce")).toStrictEqual(["Beyonce"]);
+  expect(found("coeur (l", "Cœur (Live)")).toStrictEqual(["Cœur (Live)"]);
+  expect(found("strasse", "STRAßE", "Strasse")).toHaveLength(2);
+  expect(found("guns n' r", "Guns N’ Roses")).toHaveLength(1);
+  expect(found("чайковский", "Чайковский")).toHaveLength(1);
+  expect(found("が", "ながい", "なかい")).toStrictEqual(["ながい"]);
+  expect(found("방탄", "방탄소년단")).toHaveLength(1);
+  expect(found("a.b", "axb")).toStrictEqual([]);
+  expect(found("a ≠ b", "a ≠ b")).toHaveLength(1);
+  expect(found("sß ", "Sß x")).toHaveLength(1);
+  expect(found("\u0301\u0301\u0301", "Beyoncé")).toStrictEqual([]);
+  expect(
+    names(bestNameMatches(of("Halo by Beyonce", "Beyoncé"), "beyonce")),
+  ).toStrictEqual(["Beyoncé", "Halo by Beyonce"]);
 });
