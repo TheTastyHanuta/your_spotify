@@ -24,12 +24,14 @@ export const up = async () => {
   startMigration("switch to spotify login");
   let allUsers = await getAllUsers(true);
 
-  // Delete users with no spotify access token
+  // Delete users that never linked Spotify. One with a Spotify id but no tokens
+  // did: its login expired, and the next login finds the account by the id.
+  const isLinked = (u: User) => Boolean(u.spotifyId || u.refreshToken);
   const toDelete: string[] = allUsers
-    .filter((u) => Boolean(!u.accessToken || !u.refreshToken))
+    .filter((u) => !isLinked(u))
     .map((u) => u._id.toString());
 
-  allUsers = allUsers.filter((u) => Boolean(u.accessToken && u.refreshToken));
+  allUsers = allUsers.filter(isLinked);
 
   // Assign the spotify ID to each account having an access token
   // If an account is incorrect, just exit the migration
@@ -41,7 +43,6 @@ export const up = async () => {
     }
     try {
       us.spotifyId = await readSpotifyId(us._id, us.refreshToken);
-      await storeInUser("_id", us._id, { spotifyId: us.spotifyId });
     } catch (e) {
       logger.error(
         `Could not get the Spotify id of ${us.username}, YourSpotify won't launch. Nothing was deleted, it tries again at the next start. If Spotify doesn't accept the login of this account anymore (invalid_grant), set its spotifyId in the users collection to the username shown on its Spotify account page.`,
@@ -99,6 +100,11 @@ export const up = async () => {
     await Promise.all(duplicates.map((d) => deleteUser(d._id.toString())));
   });
   await Promise.all(promises);
+
+  // Not before the duplicates are gone, the ids are unique in the database
+  for (const { _id, spotifyId } of allUsers) {
+    await storeInUser("_id", _id, { spotifyId });
+  }
 
   // Unsets the password from every account since you login with Spotify now
   // Unsets the activated field since now account are linked to Spotify
