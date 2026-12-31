@@ -1,5 +1,6 @@
 import { api } from "../../../apis/api";
 import { myAsyncThunk } from "../../tools";
+import { alertMessage } from "../message/reducer";
 import { Playlist, PlaylistContext } from "./types";
 
 export const fetchPlaylists = myAsyncThunk<Playlist[] | null, void>(
@@ -31,6 +32,12 @@ export const addToPlaylist = myAsyncThunk<void, AddToPlaylistPayload>(
       tapi.dispatch(fetchPlaylists()).catch(console.error);
     } catch (e) {
       console.error(e);
+      tapi.dispatch(
+        alertMessage({
+          level: "error",
+          message: "Could not add the songs to the playlist",
+        }),
+      );
     }
   },
 );
