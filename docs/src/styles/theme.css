@@ -1,5 +1,5 @@
 /* The app's look (apps/client/src/index.css). Like there, the only colour is
-   borrowed from a cover: here the blue of the landing page's screenshots. */
+   borrowed from a cover: here the gold of the landing page's screenshots. */
 :root {
   --sl-font: "Bricolage Grotesque Variable";
   --sl-font-mono: "Geist Mono";
@@ -11,9 +11,9 @@
   --sl-sidebar-width: 16.5rem;
   --sl-content-width: 48rem;
 
-  --tint: oklch(0.72 0.1 252);
-  --tint-deep: oklch(0.32 0.07 252);
-  --tint-mid: oklch(0.2 0.04 252);
+  --tint: oklch(0.72 0.1 75);
+  --tint-deep: oklch(0.32 0.07 75);
+  --tint-mid: oklch(0.2 0.04 75);
   --notice-bg: #2a2412;
   --notice-text: #f1dc9c;
 
@@ -35,9 +35,9 @@
 }
 
 :root[data-theme="light"] {
-  --tint: oklch(0.52 0.1 252);
-  --tint-deep: oklch(0.9 0.05 252);
-  --tint-mid: oklch(0.95 0.03 252);
+  --tint: oklch(0.52 0.1 75);
+  --tint-deep: oklch(0.9 0.05 75);
+  --tint-mid: oklch(0.95 0.03 75);
   --notice-bg: #fbf3dc;
   --notice-text: #5a4510;
 
@@ -176,7 +176,7 @@ h1,
 }
 
 [data-has-hero] .hero {
-  padding-block: clamp(2rem, 6vw, 4.5rem) clamp(1.5rem, 3vw, 2.5rem);
+  padding-block: clamp(1.5rem, 4vw, 3rem) 1rem;
   grid-template-columns: 100%;
 }
 
@@ -193,8 +193,18 @@ h1,
   gap: 0.75rem;
 }
 
+/* Starlight's are 56px high on larger screens */
+[data-has-hero] .hero .sl-link-button {
+  min-height: 2.5rem;
+  padding-block: 0;
+}
+
+[data-has-hero] .hero .sl-link-button:not(.minimal) {
+  padding-inline: 1rem;
+}
+
 [data-has-hero] .hero h1 {
-  font-size: clamp(2.5rem, 7vw, 4.5rem);
+  font-size: clamp(2.5rem, 6vw, 3.5rem);
   font-weight: 800;
   line-height: 1.02;
   letter-spacing: -0.03em;
@@ -213,7 +223,7 @@ h1,
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem 1.25rem;
-  margin: 0.5rem 0 2rem;
+  margin: 1rem 0 2rem;
 }
 
 .sl-markdown-content .shortcuts > * {
@@ -228,45 +238,53 @@ h1,
   border-radius: 6px;
 }
 
-.sl-markdown-content .pages {
-  display: grid;
-  gap: 2.5rem 2rem;
-  margin-top: 2rem;
-}
-
-.sl-markdown-content .pages > * {
-  margin: 0;
-}
-
-.sl-markdown-content .pages p {
-  margin-top: 0.75rem;
-}
-
-.sl-markdown-content .phones {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 17rem));
-  gap: 1rem;
+[data-has-hero] starlight-tabs {
   margin-top: 1.5rem;
 }
 
-.sl-markdown-content .phones > * {
-  margin: 0;
+[data-has-hero] starlight-tabs [role="tab"] {
+  white-space: nowrap;
 }
 
-@media (min-width: 50rem) {
-  .sl-markdown-content .phones {
-    gap: 2rem;
+/* Phones get the phone layout, in about its real size */
+@media (width >= 36rem) {
+  .sl-markdown-content .screenshot.narrow {
+    display: none;
+  }
+}
+
+@media (width < 36rem) {
+  .sl-markdown-content .screenshot.wide {
+    display: none;
   }
 
-  .sl-markdown-content .pages {
-    grid-template-columns: 1fr 1fr;
+  .sl-markdown-content .screenshot.narrow {
+    max-width: 18rem;
+    margin-inline: auto;
   }
+
+  [data-has-hero] starlight-tabs [role="tab"] {
+    padding-inline: 0.75rem;
+  }
+}
+
+/* Side by side, scrolls sideways where they don't fit */
+.sl-markdown-content .phones {
+  display: flex;
+  gap: 1rem;
+  overflow-x: auto;
+}
+
+.sl-markdown-content .phones > * {
+  flex: 1 0 14rem;
+  width: 14rem;
+  margin: 0;
 }
 
 [data-has-hero] .sl-markdown-content h2 {
   margin-top: 4rem;
 }
 
-[data-has-hero] .sl-markdown-content :is(p, ol, ul):not(.pages *) {
+[data-has-hero] .sl-markdown-content :is(p, ol, ul):not([role="tablist"]) {
   max-width: 50rem;
 }
