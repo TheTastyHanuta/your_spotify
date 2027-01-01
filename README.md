@@ -17,7 +17,7 @@
 ## What this fork adds
 
 - A complete redesign, with dark and light themes and a layout for phones
-- New pages for your habits, taste, discoveries, listening story and a yearly recap
+- New pages for your habits, taste, discoveries, the countries of your artists, your listening story and a yearly recap
 - Release date statistics, and playlists made from your insights
 - Different versions of a song count as one, and every credited artist is shown
 - Fewer blocks by Spotify, and imports that continue on their own after one
@@ -29,11 +29,11 @@ See the [full list](https://thetastyhanuta.github.io/your_spotify/features/).
 
 The screenshots show a made-up listening history built from real songs and artists.
 
-| Habits                                                                                                                                                                                    | Taste                                                                                                                                                |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [![Habits in light mode with streaks, a listening calendar, a weekday and hour heatmap and artists by time of day](docs/screenshots/habits-light.png)](docs/screenshots/habits-light.png) | [![Taste in dark mode with musical age, genres and the most played release years](docs/screenshots/taste-dark.png)](docs/screenshots/taste-dark.png) |
-| **Discoveries**                                                                                                                                                                           | **Your story**                                                                                                                                       |
-| [![Discoveries in dark mode with new artists and new songs of this year](docs/screenshots/discoveries-dark.png)](docs/screenshots/discoveries-dark.png)                                   | [![Your story in light mode with forgotten favorite songs and artists](docs/screenshots/story-light.png)](docs/screenshots/story-light.png)          |
+| Habits                                                                                                                                                                                    | World map                                                                                                                                                        |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [![Habits in light mode with streaks, a listening calendar, a weekday and hour heatmap and artists by time of day](docs/screenshots/habits-light.png)](docs/screenshots/habits-light.png) | [![World map in dark mode with the countries of the artists, colored by their share of the plays](docs/screenshots/map-dark.png)](docs/screenshots/map-dark.png) |
+| **Taste**                                                                                                                                                                                 | **Your story**                                                                                                                                                   |
+| [![Taste in dark mode with musical age, genres and the most played release years](docs/screenshots/taste-dark.png)](docs/screenshots/taste-dark.png)                                      | [![Your story in light mode with a timeline of artist and genre eras](docs/screenshots/story-light.png)](docs/screenshots/story-light.png)                       |
 
 ## Installation
 
