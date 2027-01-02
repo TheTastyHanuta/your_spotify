@@ -12,11 +12,15 @@ export const USAGE_SOURCES = [
 ] as const;
 export type UsageSource = (typeof USAGE_SOURCES)[number];
 
-// The requests of one UTC hour, counted twice: by source and by outcome
+// The requests of one UTC hour, counted three times: by source, by outcome and
+// by endpoint (endpointOf; hours counted before it was added have none).
+// Spotify's quota counts one per item when a request names several IDs, so a
+// batch lookup has to count its items as well.
 export interface UsageHour {
   hour: Date;
   sources?: Partial<Record<UsageSource, number>>;
   outcomes?: Partial<Record<RequestOutcome, number>>;
+  endpoints?: Record<string, number>;
 }
 
 export interface SpotifyBlock {
@@ -48,6 +52,7 @@ export function summarize(
   const range = (from: number, to: number) => {
     const sums = { total: 0, limited: 0, retried: 0, bans: 0, errors: 0 };
     const sources: Partial<Record<UsageSource, number>> = {};
+    const endpoints: Record<string, number> = {};
     for (let t = from; t < to; t += HOUR_MS) {
       const h = byHour.get(t);
       if (!h) {
@@ -63,8 +68,11 @@ export function summarize(
         sources[source as UsageSource] =
           (sources[source as UsageSource] ?? 0) + (n ?? 0);
       }
+      for (const [endpoint, n] of Object.entries(h.endpoints ?? {})) {
+        endpoints[endpoint] = (endpoints[endpoint] ?? 0) + n;
+      }
     }
-    return { ...sums, sources };
+    return { ...sums, sources, endpoints };
   };
 
   // The stat cells cover full hours, so the half-counted current hour does
@@ -164,6 +172,7 @@ export function summarize(
     limited7d: week.limited,
     lastLimitedAt,
     sources7d: week.sources,
+    endpoints7d: week.endpoints,
     hourly,
     daily,
     weekly,
@@ -235,22 +244,26 @@ export function budgetUsage(hours: UsageHour[], now: Date, budget: number) {
   return { budget, used, background, until };
 }
 
-// The endpoint of a request without IDs or query, e.g. /tracks/{id}. Requests
-// to other hosts than the Web API keep their host.
-export function endpointOf(url: string) {
+// The endpoint of a request without IDs or query, e.g. GET /tracks/{id}. With
+// the method, because reading and creating playlists share a path. Requests to
+// other hosts than the Web API start with the host's first part. It is a field
+// name in UsageHour.endpoints: an ID left in would add one each, and a dot would
+// nest it.
+export function endpointOf(method: string, url: string) {
   const { host, pathname } = new URL(url);
   const path = pathname
     .replace(/^\/v1(?=\/)/, "")
-    .replace(/\/users\/[^/]+/, "/users/{id}")
+    .replace(/^\/(tracks|albums|artists|playlists|users)\/[^/]+/, "/$1/{id}")
     .replace(/\/[0-9A-Za-z]{22}(?=\/|$)/g, "/{id}");
-  return host === "api.spotify.com" ? path : `${host}${path}`;
+  const prefix = host === "api.spotify.com" ? "" : host.split(".")[0];
+  return `${method.toUpperCase()} ${prefix}${path}`.replaceAll(".", "_");
 }
 
 // What led up to a rate limit at `at`: the requests of the hours starting in
-// the 24 hours before and the current one by source, and those since the
-// previous ban ended (null without one). Hourly buckets, so both may include
-// up to an hour more; nothing is sent during a ban, so its last hour adds
-// little to the second.
+// the 24 hours before and the current one by source and by endpoint, and those
+// since the previous ban ended (null without one). Hourly buckets, so both may
+// include up to an hour more; nothing is sent during a ban, so its last hour
+// adds little to the second.
 export function requestsBefore(
   hours: UsageHour[],
   at: Date,
@@ -260,7 +273,8 @@ export function requestsBefore(
   const from = previousBanEnd
     ? Math.floor(previousBanEnd.getTime() / HOUR_MS) * HOUR_MS
     : null;
-  const last24h: Partial<Record<UsageSource, number>> = {};
+  const requests24h: Partial<Record<UsageSource, number>> = {};
+  const endpoints24h: Record<string, number> = {};
   let sinceBan = from === null ? null : 0;
   for (const h of hours) {
     const t = h.hour.getTime();
@@ -269,13 +283,16 @@ export function requestsBefore(
     }
     if (t >= currentHour - 24 * HOUR_MS) {
       for (const [source, n] of Object.entries(h.sources ?? {})) {
-        last24h[source as UsageSource] =
-          (last24h[source as UsageSource] ?? 0) + (n ?? 0);
+        requests24h[source as UsageSource] =
+          (requests24h[source as UsageSource] ?? 0) + (n ?? 0);
+      }
+      for (const [endpoint, n] of Object.entries(h.endpoints ?? {})) {
+        endpoints24h[endpoint] = (endpoints24h[endpoint] ?? 0) + n;
       }
     }
     if (sinceBan !== null && from !== null && t >= from) {
       sinceBan += total(h.outcomes);
     }
   }
-  return { requests24h: last24h, sinceBan };
+  return { requests24h, endpoints24h, sinceBan };
 }

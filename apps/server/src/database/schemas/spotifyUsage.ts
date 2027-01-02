@@ -9,6 +9,7 @@ export const SpotifyUsageSchema = new Schema<UsageHour>(
     hour: { type: Date, required: true, unique: true, expires: "91d" },
     sources: { type: Schema.Types.Mixed, default: {} },
     outcomes: { type: Schema.Types.Mixed, default: {} },
+    endpoints: { type: Schema.Types.Mixed, default: {} },
   },
   { versionKey: false },
 );

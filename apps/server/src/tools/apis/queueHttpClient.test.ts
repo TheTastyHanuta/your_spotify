@@ -79,6 +79,7 @@ function setup(replies: Reply[], minDelayMs = 0) {
 
   const outcomes: {
     outcome: RequestOutcome;
+    method: string;
     url: string;
     source?: string;
     sentAt: number;
@@ -91,6 +92,7 @@ function setup(replies: Reply[], minDelayMs = 0) {
     onOutcome: (outcome, request, limit) =>
       outcomes.push({
         outcome,
+        method: request.method,
         url: request.url,
         source: request.source,
         sentAt: request.sentAt.getTime(),
@@ -177,7 +179,13 @@ describe("requests", () => {
       statusText: "",
     });
     expect(outcomes).toEqual([
-      { outcome: "ok", url: `${BASE}/me`, source: undefined, sentAt: START },
+      {
+        outcome: "ok",
+        method: "get",
+        url: `${BASE}/me`,
+        source: undefined,
+        sentAt: START,
+      },
     ]);
   });
 
@@ -187,7 +195,7 @@ describe("requests", () => {
       data: undefined,
       status: 204,
     });
-    expect(outcomes.map((o) => o.outcome)).toEqual(["ok"]);
+    expect(outcomes).toMatchObject([{ outcome: "ok", method: "put" }]);
   });
 
   // The second is sent from the first one's callbacks, in the import's context
