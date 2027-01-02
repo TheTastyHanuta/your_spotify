@@ -1,11 +1,35 @@
 import { describe, expect, it } from "vitest";
 
-import { listedUnmatched, unmatchedText } from "./full_privacy";
+import {
+  FullPrivacyImporter,
+  listedUnmatched,
+  unmatchedText,
+} from "./full_privacy";
 
 const listen = (time: string, trackId: string) => ({
   _id: trackId,
   time: Date.parse(time),
   trackId,
+});
+
+describe("idFromSpotifyURI", () => {
+  it("reads the id of a song", () => {
+    expect(
+      FullPrivacyImporter.idFromSpotifyURI(
+        "spotify:track:4uLU6hMCjMI75M1A2tKUQC",
+      ),
+    ).toBe("4uLU6hMCjMI75M1A2tKUQC");
+  });
+
+  it.each([
+    "spotify:local:AC/DC:Back+In+Black:Hells+Bells:312",
+    "spotify:track:../me/player/recently-played",
+    "spotify:track:4uLU6hMCjMI75M1A2tKUQC/x",
+    "spotify:track:",
+    "",
+  ])("finds none in %j", (uri) => {
+    expect(FullPrivacyImporter.idFromSpotifyURI(uri)).toBe(undefined);
+  });
 });
 
 describe("unmatchedText", () => {

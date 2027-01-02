@@ -26,7 +26,7 @@ export interface LimitDetails {
 
 export type OutcomeObserver = (
   outcome: RequestOutcome,
-  request: { url: string; source?: string; sentAt: Date },
+  request: { method: string; url: string; source?: string; sentAt: Date },
   limit?: LimitDetails,
 ) => void;
 
@@ -389,7 +389,12 @@ export class QueuedHttpClient {
     try {
       this.onOutcome?.(
         outcome,
-        { url: queueItem.config.url, source: queueItem.source, sentAt },
+        {
+          method: queueItem.config.method,
+          url: queueItem.config.url,
+          source: queueItem.source,
+          sentAt,
+        },
         limit,
       );
     } catch (e) {

@@ -437,8 +437,11 @@ export interface SpotifyLimitEvent {
   until?: string;
   retryAfter: string | null;
   body: string;
-  // Whole hours: the 24 before and the current one
-  requests24h: Partial<Record<UsageSource, number>>;
+  // Whole hours: the 24 before and the current one. Missing when none were
+  // counted, MongoDB documents are stored without empty objects.
+  requests24h?: Partial<Record<UsageSource, number>>;
+  // The same by endpoint, as far as endpoints were counted by then
+  endpoints24h?: Record<string, number>;
   // Since the previous ban ended, null without one
   sinceBan: number | null;
 }
@@ -458,6 +461,9 @@ export interface SpotifyUsageResponse {
   limited7d: number;
   lastLimitedAt: number | null;
   sources7d: Partial<Record<UsageSource, number>>;
+  // The same by endpoint, without requests sent before endpoints were counted.
+  // Missing from a server older than the client.
+  endpoints7d?: Record<string, number>;
   hourly: (UsageBar & { hour: number })[];
   daily: (UsageBar & { day: string })[];
   weekly: (UsageBar & { from: string; to: string })[];

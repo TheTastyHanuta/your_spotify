@@ -41,16 +41,16 @@ const MAX_BODY_LENGTH = 500;
 async function recordLimitEvent(
   outcome: RequestOutcome,
   source: UsageSource,
-  request: { url: string; sentAt: Date },
+  endpoint: string,
+  sentAt: Date,
   limit: LimitDetails,
 ) {
   const kind = outcome === "retried429" ? "retried" : outcome;
   if (kind !== "retried" && kind !== "ban" && kind !== "quota") {
     return;
   }
-  const endpoint = endpointOf(request.url);
   const latest = {
-    lastAt: request.sentAt,
+    lastAt: sentAt,
     retryAfter: limit.retryAfter,
     body: limit.body.slice(0, MAX_BODY_LENGTH),
   };
@@ -61,7 +61,7 @@ async function recordLimitEvent(
         kind,
         source,
         endpoint,
-        lastAt: { $gte: new Date(request.sentAt.getTime() - LIMIT_GROUP_MS) },
+        lastAt: { $gte: new Date(sentAt.getTime() - LIMIT_GROUP_MS) },
       },
       { $set: latest, $inc: { count: 1, gaveUp } },
     );
@@ -70,22 +70,22 @@ async function recordLimitEvent(
     }
   }
   const previousBan = await SpotifyLimitEventModel.findOne(
-    { kind: { $in: ["ban", "quota"] }, at: { $lt: request.sentAt } },
+    { kind: { $in: ["ban", "quota"] }, at: { $lt: sentAt } },
     { until: 1 },
   )
     .sort({ at: -1 })
     .lean();
   const previousBanEnd = previousBan?.until ?? null;
   const from = Math.min(
-    request.sentAt.getTime() - 25 * HOUR_MS,
+    sentAt.getTime() - 25 * HOUR_MS,
     previousBanEnd?.getTime() ?? Infinity,
   );
   const hours = await SpotifyUsageModel.find(
     { hour: { $gte: new Date(Math.floor(from / HOUR_MS) * HOUR_MS) } },
-    { _id: 0, hour: 1, sources: 1, outcomes: 1 },
+    { _id: 0, hour: 1, sources: 1, outcomes: 1, endpoints: 1 },
   ).lean();
   await SpotifyLimitEventModel.create({
-    at: request.sentAt,
+    at: sentAt,
     kind,
     source,
     endpoint,
@@ -93,7 +93,7 @@ async function recordLimitEvent(
     gaveUp,
     until: limit.until,
     ...latest,
-    ...requestsBefore(hours, request.sentAt, previousBanEnd),
+    ...requestsBefore(hours, sentAt, previousBanEnd),
   });
 }
 
@@ -109,9 +109,16 @@ export const recordSpotifyRequest: OutcomeObserver = (
     Math.floor(request.sentAt.getTime() / HOUR_MS) * HOUR_MS,
   );
   const source = sourceOf(request.url, request.source);
+  const endpoint = endpointOf(request.method, request.url);
   const counted = SpotifyUsageModel.updateOne(
     { hour },
-    { $inc: { [`sources.${source}`]: 1, [`outcomes.${outcome}`]: 1 } },
+    {
+      $inc: {
+        [`sources.${source}`]: 1,
+        [`outcomes.${outcome}`]: 1,
+        [`endpoints.${endpoint}`]: 1,
+      },
+    },
     { upsert: true },
   ).catch((e) => logger.warn("Could not count a Spotify request", e));
   if (!limit) {
@@ -127,7 +134,9 @@ export const recordSpotifyRequest: OutcomeObserver = (
   // time, so close 429s do not both miss their group and create two.
   limitWrites = limitWrites
     .then(() => counted)
-    .then(() => recordLimitEvent(outcome, source, request, limit))
+    .then(() =>
+      recordLimitEvent(outcome, source, endpoint, request.sentAt, limit),
+    )
     .catch((e) => {
       logger.warn("Could not store a Spotify rate limit", e);
     });
@@ -163,7 +172,7 @@ export const getSpotifyUsage = async (
   const now = new Date();
   const hours = await SpotifyUsageModel.find(
     { hour: { $gte: new Date(now.getTime() - 91 * DAY_MS) } },
-    { _id: 0, hour: 1, sources: 1, outcomes: 1 },
+    { _id: 0, hour: 1, sources: 1, outcomes: 1, endpoints: 1 },
   ).lean();
   const [budget, limits] = await Promise.all([
     getBudgetUsage(),

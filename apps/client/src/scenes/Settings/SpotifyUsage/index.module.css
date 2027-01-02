@@ -50,6 +50,19 @@
   text-align: right;
 }
 
+/* Endpoints are longer than the usual label column: a shorter bar leaves them
+   more room, and on phones they wrap. div outranks the row's own styles. */
+div.endpointRow {
+  grid-template-columns: minmax(0, 1fr) 60px 5ch auto;
+  gap: 8px;
+  padding: 4px 0;
+}
+
+.endpointRow > :first-child {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
 .budgetInput {
   width: 9ch;
   margin-right: 8px;

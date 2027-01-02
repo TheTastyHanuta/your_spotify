@@ -20,6 +20,9 @@ export interface SpotifyLimitEvent {
   retryAfter: string | null;
   body: string;
   requests24h: Partial<Record<UsageSource, number>>;
+  // The same requests by endpoint. Without those counted before endpoints
+  // were, missing in entries from then.
+  endpoints24h?: Record<string, number>;
   sinceBan: number | null;
 }
 
@@ -36,6 +39,7 @@ export const SpotifyLimitEventSchema = new Schema<SpotifyLimitEvent>(
     retryAfter: { type: String, default: null },
     body: { type: String, default: "" },
     requests24h: { type: Schema.Types.Mixed, default: {} },
+    endpoints24h: { type: Schema.Types.Mixed },
     sinceBan: { type: Number, default: null },
   },
   { versionKey: false },

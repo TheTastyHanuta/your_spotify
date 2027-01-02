@@ -122,7 +122,10 @@ export class FullPrivacyImporter implements HistoryImporter<"full-privacy"> {
     this.toImport = new Set();
   }
 
-  static idFromSpotifyURI = (uri: string) => uri.split(":")[2];
+  // None for local files and broken URIs: Spotify doesn't know them, and their
+  // text must not get into a request's path
+  static idFromSpotifyURI = (uri: string) =>
+    uri.match(/^spotify:track:([0-9A-Za-z]{22})$/)?.[1];
 
   // When the play stopped, see offlineStoppedAt. Only offline rows: those
   // are the ones the export gives the sync time for.

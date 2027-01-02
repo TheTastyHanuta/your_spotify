@@ -65,6 +65,11 @@ const SOURCES: { source: UsageSource; label: string; title: string }[] = [
   { source: "other", label: "Other", title: "Playlists, player and the rest" },
 ];
 
+const SPLITS = [
+  { value: "source", label: "By source" },
+  { value: "endpoint", label: "By endpoint" },
+];
+
 const num = (value: number) => (
   <span className="num">{value.toLocaleString()}</span>
 );
@@ -242,7 +247,9 @@ function Budget({ usage }: { usage: SpotifyUsageResponse["budget"] }) {
   };
 
   return (
-    <Section title="Daily request budget">
+    <Section
+      title="Daily request budget"
+      info="Imports and duplicate lookups spread their requests over the day, so that all requests together use about 90% of the budget. Requests are counted in whole hours.">
       <SettingLine
         left={
           <>
@@ -270,15 +277,12 @@ function Budget({ usage }: { usage: SpotifyUsageResponse["budget"] }) {
         }
       />
       <Text element="p" size="normal" greyed className={s.note}>
-        Imports and duplicate lookups spread their requests over the day, so
-        that together with polling and pages about 90% of this is used. They
-        wait while polling and pages alone use that 90%, and once all requests
-        of the last 24 hours reach the budget. Requests are counted in whole
-        hours, so the last 24 hours start at the full hour 24 hours ago. Polling
-        and pages are never held back, but the more they send, the slower
-        imports go. Spotify bans the app until the next day once its daily limit
-        is used up, and does not publish that limit. The default is 4,500, at
-        least 500; raise it at your own risk.
+        The most requests this server should send to Spotify in 24 hours.
+        Imports and duplicate lookups slow down or wait to stay under it;
+        recording new listens and opening pages are never held back. A higher
+        budget makes imports faster, but Spotify is more likely to block the app
+        for up to a day. It does not publish its limit. Default 4,500, minimum
+        500.
       </Text>
     </Section>
   );
@@ -301,8 +305,20 @@ const duration = (ms: number) => {
 const sourceLabel = (source: UsageSource) =>
   SOURCES.find((x) => x.source === source)?.label ?? source;
 
-const sum = (counts: Partial<Record<UsageSource, number>>) =>
+const sum = (counts: Partial<Record<string, number>>) =>
   Object.values(counts).reduce<number>((a, b) => a + (b ?? 0), 0);
+
+// The most requested endpoint first. Last, without an endpoint, the requests
+// the server sent before it counted endpoints.
+function endpointCounts(counts: Record<string, number>, total: number) {
+  const rows: { endpoint: string | null; count: number }[] = Object.entries(
+    counts,
+  )
+    .map(([endpoint, count]) => ({ endpoint, count }))
+    .sort((a, b) => b.count - a.count);
+  const missing = total - sum(counts);
+  return missing > 0 ? [...rows, { endpoint: null, count: missing }] : rows;
+}
 
 // In the zone the chart uses, so a limit and its bar show the same hour
 const dateTimeIn = (timeZone: string) =>
@@ -355,7 +371,9 @@ function LimitRow({
     lastAt.getTime() - at.getTime() >= 60_000
       ? ` – ${new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", timeZone }).format(lastAt)}`
       : "";
-  const sources = SOURCES.filter(({ source }) => limit.requests24h[source]);
+  const requests24h = limit.requests24h ?? {};
+  const sources = SOURCES.filter(({ source }) => requests24h[source]);
+  const endpoints = endpointCounts(limit.endpoints24h ?? {}, sum(requests24h));
   return (
     <details className={s.limit}>
       <summary className={s.limitHead}>
@@ -367,7 +385,7 @@ function LimitRow({
             {time}
             {span} · {sourceLabel(limit.source)} ·{" "}
             <code className={s.code}>{limit.endpoint}</code> ·{" "}
-            {num(sum(limit.requests24h))} requests in 24 h
+            {num(sum(requests24h))} requests in 24 h
             {limit.sinceBan !== null && (
               <> · {num(limit.sinceBan)} since the previous ban</>
             )}
@@ -391,10 +409,27 @@ function LimitRow({
             : sources.map(({ source, label }, i) => (
                 <span key={source}>
                   {i > 0 && " · "}
-                  {label} {num(limit.requests24h[source] ?? 0)}
+                  {label} {num(requests24h[source] ?? 0)}
                 </span>
               ))}
         </dd>
+        {sources.length > 0 && (
+          <>
+            <dt>Requests by endpoint</dt>
+            <dd>
+              {endpoints.map(({ endpoint, count }) => (
+                <div key={endpoint ?? ""}>
+                  {endpoint ? (
+                    <code className={s.code}>{endpoint}</code>
+                  ) : (
+                    "Not recorded"
+                  )}{" "}
+                  {num(count)}
+                </div>
+              ))}
+            </dd>
+          </>
+        )}
         <dt>Since the previous ban ended</dt>
         <dd>
           {limit.sinceBan === null
@@ -444,6 +479,7 @@ function RecentLimits({
 export default function SpotifyUsage() {
   const usage = useAPI(api.spotifyUsage);
   const [range, setRange] = useState<Range>("hours");
+  const [split, setSplit] = useState("source");
 
   if (!usage) {
     return (
@@ -460,10 +496,23 @@ export default function SpotifyUsage() {
     (best, p) => (p.y > (best?.y ?? 0) ? p : best),
     undefined,
   );
-  const sourcesTotal = Object.values(usage.sources7d).reduce(
-    (a, b) => a + (b ?? 0),
-    0,
-  );
+  const sourcesTotal = sum(usage.sources7d);
+  const splitRows =
+    split === "source"
+      ? SOURCES.map(({ source, label, title }) => ({
+          label,
+          title,
+          count: usage.sources7d[source] ?? 0,
+        }))
+      : endpointCounts(usage.endpoints7d ?? {}, sourcesTotal).map(
+          ({ endpoint, count }) => ({
+            label: endpoint ?? "Not recorded",
+            title: endpoint
+              ? undefined
+              : "Sent before the server counted endpoints",
+            count,
+          }),
+        );
   // The stat cells cover completed hours; showing the current hour once on the
   // hour cell reconciles the strip with the live daily budget below.
   const thisHour = usage.hourly.at(-1)?.total ?? 0;
@@ -563,28 +612,26 @@ export default function SpotifyUsage() {
             {usage.timeZone}.
           </Text>
         </Section>
-        <Section title="By source" info="The last 7 days">
+        <Section title="Last 7 days" tabs={SPLITS} tab={split} onTab={setSplit}>
           {sourcesTotal === 0 ? (
             <Text size="normal" greyed>
               No requests in the last 7 days.
             </Text>
           ) : (
-            SOURCES.map(({ source, label, title }) => {
-              const count = usage.sources7d[source] ?? 0;
-              return (
-                <ShareRow
-                  key={source}
-                  label={label}
-                  title={title}
-                  share={(count / sourcesTotal) * 100}
-                  right={
-                    <Text size="normal" greyed className={clsx("num", s.count)}>
-                      {count.toLocaleString()}
-                    </Text>
-                  }
-                />
-              );
-            })
+            splitRows.map(({ label, title, count }) => (
+              <ShareRow
+                key={label}
+                label={label}
+                title={title}
+                className={clsx(split === "endpoint" && s.endpointRow)}
+                share={(count / sourcesTotal) * 100}
+                right={
+                  <Text size="normal" greyed className={clsx("num", s.count)}>
+                    {count.toLocaleString()}
+                  </Text>
+                }
+              />
+            ))
           )}
           <Text element="p" size="normal" greyed className={s.note}>
             Spotify does not publish its limits. Its Personal tier quota is

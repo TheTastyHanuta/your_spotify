@@ -114,6 +114,16 @@ describe("summarize", () => {
     expect(s.last7d.value).toBe(3);
   });
 
+  test("endpoints are summed over the same 7 days as the sources, hours without them add none", () => {
+    const s = run([
+      { ...ago(0, { ok: 2 }), endpoints: { "GET /me": 1, "GET /search": 1 } },
+      { ...ago(168, { ok: 3 }), endpoints: { "GET /me": 3 } },
+      { ...ago(169, { ok: 9 }), endpoints: { "GET /me": 9 } },
+      ago(5, { ok: 4 }),
+    ]);
+    expect(s.endpoints7d).toStrictEqual({ "GET /me": 4, "GET /search": 1 });
+  });
+
   test("days follow the time zone: 23:00 UTC is already the next day in Berlin", () => {
     const late: UsageHour = {
       hour: new Date(Date.UTC(2026, 9, 28, 23)),
@@ -152,35 +162,81 @@ test("the budget counts the last 24 hours and the current one, and frees up as t
   expect(budgetUsage([], now, 0).until).toStrictEqual(null);
 });
 
-test("endpoints lose IDs and query, other hosts keep theirs", () => {
+test("endpoints keep the method and lose IDs and query, other hosts keep their first part", () => {
   expect(
     endpointOf(
+      "get",
       "https://api.spotify.com/v1/tracks/4uLU6hMCjMI75M1A2tKUQC?market=DE",
     ),
-  ).toBe("/tracks/{id}");
+  ).toBe("GET /tracks/{id}");
   expect(
-    endpointOf("https://api.spotify.com/v1/me/player/recently-played"),
-  ).toBe("/me/player/recently-played");
+    endpointOf("get", "https://api.spotify.com/v1/me/player/recently-played"),
+  ).toBe("GET /me/player/recently-played");
   expect(
-    endpointOf("https://api.spotify.com/v1/users/some.user/playlists"),
-  ).toBe("/users/{id}/playlists");
+    endpointOf("get", "https://api.spotify.com/v1/users/some.user/playlists"),
+  ).toBe("GET /users/{id}/playlists");
   expect(
     endpointOf(
+      "get",
+      "https://api.spotify.com/v1/albums/4uLU6hMCjMI75M1A2tKUQC/tracks?limit=50",
+    ),
+  ).toBe("GET /albums/{id}/tracks");
+  // Reading and creating playlists
+  expect(endpointOf("get", "https://api.spotify.com/v1/me/playlists")).toBe(
+    "GET /me/playlists",
+  );
+  expect(endpointOf("post", "https://api.spotify.com/v1/me/playlists")).toBe(
+    "POST /me/playlists",
+  );
+  expect(
+    endpointOf(
+      "post",
       "https://api.spotify.com/v1/playlists/37i9dQZF1DXcBWIGoYBM5M/items",
     ),
-  ).toBe("/playlists/{id}/items");
-  expect(endpointOf("https://accounts.spotify.com/api/token")).toBe(
-    "accounts.spotify.com/api/token",
+  ).toBe("POST /playlists/{id}/items");
+  expect(endpointOf("post", "https://accounts.spotify.com/api/token")).toBe(
+    "POST accounts/api/token",
   );
 });
 
-test("requests before a limit: the 24 hours before and the current hour by source, and those since the previous ban ended", () => {
+test("endpoints without an ID in the path, and IDs of other kinds of items", () => {
+  expect(
+    endpointOf("get", "https://api.spotify.com/v1/search?q=track:a&type=track"),
+  ).toBe("GET /search");
+  // A batch lookup is another endpoint than a single one
+  expect(endpointOf("get", "https://api.spotify.com/v1/tracks?ids=a,b")).toBe(
+    "GET /tracks",
+  );
+  expect(
+    endpointOf(
+      "get",
+      "https://api.spotify.com/v1/shows/4rOoJ6Egrf8K2IrywzwOMk",
+    ),
+  ).toBe("GET /shows/{id}");
+});
+
+test("endpoints work as field names: malformed IDs add none, dots don't nest", () => {
+  expect(endpointOf("get", "https://api.spotify.com/v1/tracks/not.an-id")).toBe(
+    "GET /tracks/{id}",
+  );
+  expect(endpointOf("get", "https://api.spotify.com/v1/some.thing")).toBe(
+    "GET /some_thing",
+  );
+});
+
+test("requests before a limit: the 24 hours before and the current hour by source and endpoint, and those since the previous ban ended", () => {
+  const track = "GET /tracks/{id}";
+  const recent = "GET /me/player/recently-played";
   const hours = [
-    ago(0, { ok: 3 }, { isrc: 2, polling: 1 }),
-    ago(5, { ok: 10 }, { isrc: 10 }),
+    {
+      ...ago(0, { ok: 3 }, { isrc: 2, polling: 1 }),
+      endpoints: { [track]: 2, [recent]: 1 },
+    },
+    { ...ago(5, { ok: 10 }, { isrc: 10 }), endpoints: { [track]: 10 } },
+    // Counted before endpoints were
     ago(24, { ok: 1 }, { polling: 1 }),
-    ago(25, { ok: 100 }, { isrc: 100 }),
-    ago(-1, { ok: 7 }, { polling: 7 }),
+    { ...ago(25, { ok: 100 }, { isrc: 100 }), endpoints: { [track]: 100 } },
+    { ...ago(-1, { ok: 7 }, { polling: 7 }), endpoints: { [recent]: 7 } },
   ];
   const r = requestsBefore(
     hours,
@@ -188,9 +244,14 @@ test("requests before a limit: the 24 hours before and the current hour by sourc
     new Date(current - 5 * HOUR_MS + 600_000),
   );
   expect(r.requests24h).toStrictEqual({ isrc: 12, polling: 2 });
+  expect(r.endpoints24h).toStrictEqual({ [track]: 12, [recent]: 1 });
   expect(r.sinceBan).toBe(13);
   expect(requestsBefore(hours, now, null).sinceBan).toBe(null);
-  expect(requestsBefore([], now, null).requests24h.isrc).toBe(undefined);
+  expect(requestsBefore([], now, null)).toStrictEqual({
+    requests24h: {},
+    endpoints24h: {},
+    sinceBan: null,
+  });
 });
 
 describe("background pace", () => {

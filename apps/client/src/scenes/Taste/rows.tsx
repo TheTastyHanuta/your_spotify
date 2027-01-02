@@ -33,6 +33,7 @@ interface ShareRowProps {
   max?: number;
   title?: string;
   right?: ReactNode;
+  className?: string;
 }
 
 export function ShareRow({
@@ -41,10 +42,11 @@ export function ShareRow({
   max = 100,
   title,
   right,
+  className,
 }: ShareRowProps) {
   return (
     <Tooltip title={title ?? ""} disableInteractive>
-      <div className={s.row}>
+      <div className={clsx(s.row, className)}>
         <Text size="normal" className={s.rowLabel}>
           {label}
         </Text>
