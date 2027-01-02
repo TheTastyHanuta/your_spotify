@@ -116,7 +116,7 @@ const MIN_QUOTA_EXCEEDED_BLOCK_MS = 60 * 1000;
 // would hold up polling, logins and imports alike.
 const REQUEST_TIMEOUT_MS = 30 * 1000;
 
-// Spotify answers an exhausted development mode quota with a 429 whose body
+// Spotify answers an exhausted Personal tier quota with a 429 whose body
 // carries reason QUOTA_EXCEEDED, other 429s are short rate limits.
 function isQuotaExceeded(body: string) {
   try {

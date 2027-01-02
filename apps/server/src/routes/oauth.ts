@@ -61,6 +61,8 @@ router.get("/spotify/callback", withGlobalPreferences, async (req, res) => {
   // A failed login lands on the login page with the reason, which also keeps
   // "Remember me" from sending the browser straight back to Spotify in a loop.
   let redirectTo = get("CLIENT_ENDPOINT");
+  // Before any redirect: afterwards the headers are sent and this throws
+  res.clearCookie(OAUTH_COOKIE_NAME);
 
   try {
     const cookie = spotifyCallbackOAuthCookie.parse(
@@ -119,8 +121,6 @@ router.get("/spotify/callback", withGlobalPreferences, async (req, res) => {
         : { error: "login_failed" },
     );
     redirectTo = `${get("CLIENT_ENDPOINT")}/login?${params.toString()}`;
-  } finally {
-    res.clearCookie(OAUTH_COOKIE_NAME);
   }
   return res.redirect(redirectTo);
 });
