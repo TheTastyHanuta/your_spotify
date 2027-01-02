@@ -4,7 +4,7 @@ import { z } from "zod";
 import {
   createUser,
   getUserCount,
-  getUserFromField,
+  getUserOfSpotifyAccount,
   storeInUser,
 } from "../database";
 import { getPrivateData } from "../database/queries/privateData";
@@ -79,7 +79,7 @@ router.get("/spotify/callback", withGlobalPreferences, async (req, res) => {
     const { data: spotifyMe } = await client.get<SpotifyMe>("/me", {
       priority: "high",
     });
-    let user = await getUserFromField("spotifyId", spotifyMe.id, false);
+    let user = await getUserOfSpotifyAccount(spotifyMe);
     if (!user) {
       if (!globalPreferences.allowRegistrations) {
         logger.info(
@@ -99,6 +99,10 @@ router.get("/spotify/callback", withGlobalPreferences, async (req, res) => {
     }
     await storeInUser("_id", user._id, {
       ...infos,
+      spotifyId: spotifyMe.id,
+      ...(spotifyMe.account_id
+        ? { spotifyAccountId: spotifyMe.account_id }
+        : {}),
       spotifyAuthDate: new Date(),
       spotifyReauthRequired: false,
     });

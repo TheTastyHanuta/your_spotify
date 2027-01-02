@@ -39,6 +39,8 @@ export interface SpotifyPage<T> {
 
 export interface SpotifyMe {
   id: string;
+  // Never changes, unlike id
+  account_id?: string;
   display_name: string;
 }
 

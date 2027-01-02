@@ -1,5 +1,6 @@
 import { Types } from "mongoose";
 
+import type { SpotifyMe } from "../../tools/apis/spotifyApi";
 import { primaryIdOf } from "../../tools/canonicalTracks";
 import { chainEnds, unusedTracksToDelete } from "../../tools/orphanTracks";
 import {
@@ -21,6 +22,33 @@ export const getUserFromField = async <F extends keyof User>(
   UserModel.findOne(
     { [field]: value },
     includeTokens ? "" : "-accessToken -refreshToken",
+  );
+
+// Spotify can change an account's id, but not its account_id. An id stored with
+// another account_id now belongs to someone else, so it doesn't match.
+export const userOfSpotifyAccount = <
+  U extends Pick<User, "spotifyId" | "spotifyAccountId">,
+>(
+  users: U[],
+  { id, account_id }: Pick<SpotifyMe, "id" | "account_id">,
+) =>
+  users.find((user) => account_id && user.spotifyAccountId === account_id) ??
+  users.find(
+    (user) => user.spotifyId === id && !(account_id && user.spotifyAccountId),
+  );
+
+export const getUserOfSpotifyAccount = async (me: SpotifyMe) =>
+  userOfSpotifyAccount(
+    await UserModel.find(
+      {
+        $or: [
+          { spotifyId: me.id },
+          ...(me.account_id ? [{ spotifyAccountId: me.account_id }] : []),
+        ],
+      },
+      "-accessToken -refreshToken",
+    ),
+    me,
   );
 
 export const getAllUsers = (includeTokens: boolean) =>
