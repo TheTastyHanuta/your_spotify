@@ -4,7 +4,7 @@ import { logger } from "./logger";
 import { wait } from "./misc";
 import { Version } from "./version";
 
-// Spotify returns empty genres to development mode apps, so they are taken
+// Spotify returns empty genres to Personal tier apps, so they are taken
 // from MusicBrainz. They go to mbGenres: the genres Spotify gave before are
 // kept as they are. The artists' countries, which Spotify never had, are looked
 // up here too, so both share one request per second.

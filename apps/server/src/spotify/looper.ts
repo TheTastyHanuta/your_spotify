@@ -31,6 +31,16 @@ export const latePlaysNote = (playedAt: Date[], now: number) => {
   return `; ${late.length} played over ${LATE_MS / 60_000} minutes ago, the oldest at ${new Date(Math.min(...late)).toISOString()}`;
 };
 
+// A song without these can't be stored, and would keep the other plays of the
+// same answer from being stored too. Local files never have them.
+export const isStorable = (track: RecentlyPlayedTrack["track"] | null) =>
+  Boolean(
+    track?.id &&
+    track.album?.id &&
+    track.artists?.length &&
+    track.artists.every((artist) => artist?.id),
+  );
+
 // Returns when the newest listen Spotify gave back was played, 0 if none
 const loop = async (user: User) => {
   logger.debug(`[${user.username}]: refreshing...`);
@@ -55,12 +65,15 @@ const loop = async (user: User) => {
     return 0;
   }
 
-  const spotifyTracks = items.map((e) => e.track);
+  const storable = items.filter((item) => isStorable(item.track));
+  const broken = items.filter(
+    (item) => !isStorable(item.track) && !item.track?.is_local,
+  ).length;
+  const spotifyTracks = storable.map((e) => e.track);
   const { tracks, albums, artists, tracksBySpotifyId } =
     await getTracksAlbumsArtists(user._id.toString(), spotifyTracks);
   const infos: Omit<Infos, "owner">[] = [];
-  for (let i = 0; i < items.length; i += 1) {
-    const item = items[i]!;
+  for (const item of storable) {
     const track = tracksBySpotifyId.get(item.track.id);
     if (!track) {
       continue;
@@ -100,7 +113,7 @@ const loop = async (user: User) => {
   );
   // Spotify's answer overlaps the last poll, so most polls add nothing
   (infos.length > 0 ? logger.info : logger.debug)(
-    `[${user.username}]: ${infos.length} new plays (${items.length} fetched); new in catalogue: ${tracks.length} tracks, ${albums.length} albums, ${artists.length} artists${latePlaysNote(
+    `[${user.username}]: ${infos.length} new plays (${items.length} fetched${broken > 0 ? `, ${broken} skipped without id, album or artists` : ""}); new in catalogue: ${tracks.length} tracks, ${albums.length} albums, ${artists.length} artists${latePlaysNote(
       infos.map((info) => info.played_at),
       Date.now(),
     )}`,

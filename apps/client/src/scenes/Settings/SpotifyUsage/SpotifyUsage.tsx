@@ -587,7 +587,7 @@ export default function SpotifyUsage() {
             })
           )}
           <Text element="p" size="normal" greyed className={s.note}>
-            Spotify does not publish its limits. Its development-mode quota is
+            Spotify does not publish its limits. Its Personal tier quota is
             shared by all apps of the same Spotify developer account, and their
             requests are not counted here.
           </Text>
