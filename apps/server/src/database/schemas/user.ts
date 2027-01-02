@@ -8,6 +8,8 @@ export interface User {
   username: string;
   admin: boolean;
   spotifyId: string | null;
+  // Spotify's account_id, missing until the first login that returned one
+  spotifyAccountId?: string;
   expiresIn: number;
   accessToken: string | null;
   refreshToken: string | null;
@@ -36,6 +38,7 @@ export const UserSchema = new Schema<User>(
     username: { type: String, required: true },
     admin: { type: Boolean, default: false },
     spotifyId: { type: String, required: true, unique: true, index: true },
+    spotifyAccountId: { type: String, unique: true, sparse: true },
     expiresIn: { type: Number, default: 0 },
     accessToken: { type: String, default: null },
     refreshToken: { type: String, default: null },
